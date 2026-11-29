@@ -258,6 +258,14 @@ class Settings(BaseSettings):
     # development database is not worth a copy a day.
     db_backup_interval_hours: int = 24
 
+    # A one-time restore of a ``backups/db/`` dump from this site's own bucket
+    # into its database, at boot, before migrations (app/services/db_restore.py,
+    # moving the site to another Railway account, 27 Nov 2026). Both must name
+    # the same key -- the second is a typo guard -- and a marker in the bucket
+    # keeps a later boot with them still set from restoring again.
+    restore_db_key: str | None = None
+    restore_db_confirm: str | None = None
+
     # --- Admin bootstrap ---------------------------------------------------
     admin_email: str | None = "admin@example.com"
     # No default. A default password in a public repository is everybody's
