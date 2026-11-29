@@ -120,14 +120,24 @@ def test_a_missing_dump_changes_nothing(monkeypatch: pytest.MonkeyPatch) -> None
     assert seen == []
 
 
-def _script(monkeypatch: pytest.MonkeyPatch, bucket: FakeBucket, **env: str):  # type: ignore[no-untyped-def]
+def _script(  # type: ignore[no-untyped-def]
+    monkeypatch: pytest.MonkeyPatch, bucket: FakeBucket, key: str | None, confirm: str | None
+):
+    """The script, given its own copy of the settings.
+
+    Never ``get_settings.cache_clear()`` here: other tests in the worker hold
+    the cached settings (the media folder among them), and rebuilding them
+    from the environment mid-run broke the upload tests on 29 Nov 2026.
+    """
     from app.core.config import get_settings
     from scripts import restore_db
 
-    for name, value in env.items():
-        monkeypatch.setenv(name, value)
-    get_settings.cache_clear()
+    settings = get_settings().model_copy(
+        update={"restore_db_key": key, "restore_db_confirm": confirm}
+    )
+    monkeypatch.setattr(restore_db, "get_settings", lambda: settings)
     monkeypatch.setattr(restore_db, "configure_logging", lambda *a, **k: None)
+    monkeypatch.setattr(restore_db, "configure_error_tracking", lambda *a, **k: None)
     monkeypatch.setattr(restore_db, "get_storage", lambda: bucket)
     return restore_db
 
@@ -138,44 +148,22 @@ def test_a_dump_is_restored_once_even_with_the_variables_still_set(
     bucket = FakeBucket({KEY: b"PGDMP-live", db_restore.marker_key(KEY): KEY.encode()})
     calls: list[str] = []
     monkeypatch.setattr(db_restore, "restore", lambda *a, **k: calls.append("restore"))
-    script = _script(monkeypatch, bucket, RESTORE_DB_KEY=KEY, RESTORE_DB_CONFIRM=KEY)
-    try:
-        assert script.main() == 0
-    finally:
-        from app.core.config import get_settings
-
-        get_settings.cache_clear()
+    assert _script(monkeypatch, bucket, KEY, KEY).main() == 0
     assert calls == []
 
 
 def test_a_refused_or_failed_restore_stops_the_deploy(monkeypatch: pytest.MonkeyPatch) -> None:
-    from app.core.config import get_settings
+    assert _script(monkeypatch, FakeBucket(), KEY, "other").main() == 1
 
-    script = _script(monkeypatch, FakeBucket(), RESTORE_DB_KEY=KEY, RESTORE_DB_CONFIRM="other")
-    try:
-        assert script.main() == 1
+    def broken(*_: object, **__: object) -> None:
+        raise subprocess.CalledProcessError(1, ["pg_restore"])
 
-        monkeypatch.setenv("RESTORE_DB_CONFIRM", KEY)
-        get_settings.cache_clear()
-
-        def broken(*_: object, **__: object) -> None:
-            raise subprocess.CalledProcessError(1, ["pg_restore"])
-
-        monkeypatch.setattr(db_restore, "restore", broken)
-        assert script.main() == 1
-    finally:
-        get_settings.cache_clear()
+    monkeypatch.setattr(db_restore, "restore", broken)
+    assert _script(monkeypatch, FakeBucket({KEY: b"x"}), KEY, KEY).main() == 1
 
 
 def test_without_the_variable_nothing_happens(monkeypatch: pytest.MonkeyPatch) -> None:
-    from app.core.config import get_settings
-
-    monkeypatch.delenv("RESTORE_DB_KEY", raising=False)
     calls: list[str] = []
     monkeypatch.setattr(db_restore, "restore", lambda *a, **k: calls.append("restore"))
-    script = _script(monkeypatch, FakeBucket())
-    try:
-        assert script.main() == 0
-    finally:
-        get_settings.cache_clear()
+    assert _script(monkeypatch, FakeBucket(), None, None).main() == 0
     assert calls == []
