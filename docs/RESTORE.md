@@ -64,3 +64,24 @@ row count and the schema version exactly.
   The bucket copies are a second, independent line.
 - A Sentry error reading `DATABASE IS EMPTY BUT UPLOADS EXIST` is an
   emergency: stop and restore before anything else.
+
+## Restoring on Railway without a database connection
+
+Nothing outside Railway can reach the database, so the API can restore a
+backup itself, at boot, from its own bucket (`app/services/db_restore.py`).
+It was added to move the site to another Railway account: the live API's
+backups reach the new site's bucket through the media replica
+(`REPLICA_S3_*`), and the new API restores one.
+
+1. Find the dump's key in the bucket, e.g. `backups/db/20261127T061312Z-boot.dump`.
+2. On the `api` service set both, to that same key:
+   `RESTORE_DB_KEY` and `RESTORE_DB_CONFIRM` (the second is a typo guard).
+3. Deploy. Before migrations, the API backs up the database it is about to
+   replace (a `-manual.dump`, unless it was empty), replaces the `public`
+   schema with the dump, writes `backups/restored/<file>.done`, then
+   migrates and starts as usual. A refused request or a failed restore stops
+   the deploy, and the log says why.
+4. Check the site, then remove both variables. A boot that still has them
+   does nothing: the `.done` marker means that dump was already restored.
+
+To undo, restore the `-manual.dump` it took the same way.

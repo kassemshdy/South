@@ -43,6 +43,7 @@ def _run(tmp_path: Path, **extra: str) -> str:
     }
     env.pop("TELEGRAM_BACKFILL", None)
     env.pop("SKIP_MIGRATIONS", None)
+    env.pop("RESTORE_DB_KEY", None)
     env.update(extra)
     result = subprocess.run(
         ["sh", str(ENTRYPOINT)], env=env, capture_output=True, text=True, timeout=30
@@ -67,3 +68,15 @@ def test_a_site_sharing_the_database_never_migrates_it(tmp_path: Path) -> None:
     ran = _run(tmp_path, SKIP_MIGRATIONS="1")
     assert "alembic" not in ran, ran
     assert "RAN uvicorn" in ran, f"uvicorn never started:\n{ran}"
+
+
+@pytest.mark.skipif(shutil.which("sh") is None, reason="needs a POSIX shell")
+def test_a_restore_runs_only_when_asked_and_before_the_backup_and_migrations(
+    tmp_path: Path,
+) -> None:
+    (tmp_path / "plain").mkdir()
+    (tmp_path / "restore").mkdir()
+    assert "scripts.restore_db" not in _run(tmp_path / "plain")
+    ran = _run(tmp_path / "restore", RESTORE_DB_KEY="backups/db/x.dump")
+    assert "scripts.restore_db" in ran, ran
+    assert ran.index("scripts.restore_db") < ran.index("scripts.backup_db") < ran.index("alembic")
