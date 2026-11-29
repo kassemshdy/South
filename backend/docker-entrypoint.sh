@@ -12,6 +12,11 @@ chown -R appuser:appuser "$STORAGE_LOCAL_DIR"
 
 exec gosu appuser sh -c '
   set -e
+  # A one-time restore of a backup into this database, only while
+  # RESTORE_DB_KEY is set (moving the site to another Railway account).
+  # First, so the boot backup and the migrations below see the restored data.
+  # A refusal or a failure stops the deploy. See app/services/db_restore.py.
+  if [ -n "$RESTORE_DB_KEY" ]; then python -m scripts.restore_db; fi
   # A copy of the database before this deploy changes anything -- or, if the
   # database came back empty beside existing uploads, a fatal alarm instead.
   # Never fails the boot. See app/services/db_backup.py.
