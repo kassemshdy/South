@@ -302,6 +302,11 @@ class TalentService:
         """Replace each list the request carried, as languages are."""
         if "work_types" in data:
             profile.work_types.clear()
+            # Deletes first: an unchanged entry would otherwise be inserted
+            # beside itself and break uq_talent_work_type, failing every save
+            # of an untouched list (ticket 90307312, 30 Nov 2026), as social
+            # links already do below.
+            self._db.flush()
             for work_type in dict.fromkeys(payload.work_types or []):
                 profile.work_types.append(TalentWorkTypeRow(work_type=work_type))
         if "work_area_ids" in data:
@@ -310,6 +315,7 @@ class TalentService:
                 if self._locations.get(location_id) is None:
                     raise ValidationError("talent.unknown_location", code="unknown_location")
             profile.work_areas.clear()
+            self._db.flush()  # deletes first, see work_types above
             for location_id in ids:
                 profile.work_areas.append(TalentWorkArea(location_id=location_id))
         if "experiences" in data:
