@@ -216,6 +216,24 @@ def test_the_owner_saves_structured_sections(
     assert body["team_message"] == "I prefer not to publish my face."
 
 
+def test_saving_again_with_the_same_work_areas_and_types_works(
+    client: TestClient, db: Session, location: Location
+) -> None:
+    """Ticket 90307312 (30 Nov 2026): every save after the first failed with a
+    500, because the unchanged work area was inserted before the old row was
+    deleted and broke uq_talent_work_area."""
+    _candidate(db, location, "03970041", status=BusinessStatus.DRAFT)
+    headers = sign_in(client, "03970041")
+    lists = {"work_types": ["FULL_TIME"], "work_area_ids": [str(location.id)]}
+    assert client.put("/api/my/talent", headers=headers, json=lists).status_code == 200
+    again = client.put("/api/my/talent", headers=headers, json={**lists, "desired_title": "Cook"})
+    assert again.status_code == 200, again.text
+    body = again.json()
+    assert body["desired_title"] == "Cook"
+    assert body["work_types"] == ["FULL_TIME"]
+    assert [area["id"] for area in body["work_areas"]] == [str(location.id)]
+
+
 def test_the_team_message_is_never_public(
     client: TestClient, db: Session, location: Location
 ) -> None:
