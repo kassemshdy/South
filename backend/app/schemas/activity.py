@@ -52,6 +52,7 @@ class ActivityIn(BaseModel):
     show_calendar: bool = True
     ask_background: bool = True
     ask_residence: bool = False
+    ask_occupation: bool = False
     registration_limit: int | None = Field(default=None, ge=1, le=100_000)
     registration_override: RegistrationOverride | None = None
 
@@ -89,6 +90,7 @@ class ActivityUpdateIn(BaseModel):
     show_calendar: bool | None = None
     ask_background: bool | None = None
     ask_residence: bool | None = None
+    ask_occupation: bool | None = None
     # Null clears either: no limit, and the limit decides again.
     registration_limit: int | None = Field(default=None, ge=1, le=100_000)
     registration_override: RegistrationOverride | None = None
@@ -121,6 +123,7 @@ class ActivityOut(ORMModel):
     show_calendar: bool = True
     ask_background: bool = True
     ask_residence: bool = False
+    ask_occupation: bool = False
     # Whether the on-site form takes a sign-up now (the limit, the
     # administrator's override and the dates together); never the count.
     registration_open: bool = False
@@ -158,6 +161,7 @@ class ActivityRegistrationIn(BaseModel):
     phone_number: str = Field(min_length=6, max_length=20)
     background: RegistrationBackground | None = None
     residence: str | None = Field(default=None, max_length=80)
+    occupation: str | None = Field(default=None, max_length=120)
     captcha_token: str | None = Field(default=None, max_length=4096)
 
     @field_validator("full_name")
@@ -165,7 +169,7 @@ class ActivityRegistrationIn(BaseModel):
     def _strip(cls, value: str) -> str:
         return value.strip()
 
-    @field_validator("residence")
+    @field_validator("residence", "occupation")
     @classmethod
     def _residence(cls, value: str | None) -> str | None:
         return (value or "").strip() or None
@@ -184,6 +188,7 @@ class ActivityRegistrationOut(ORMModel):
     phone_number: str
     background: str | None = None
     residence: str | None = None
+    occupation: str | None = None
     created_at: datetime
 
 

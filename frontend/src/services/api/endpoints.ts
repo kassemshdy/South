@@ -552,6 +552,7 @@ export const activityApi = {
       phone_number: string
       background?: ActivityBackground
       residence?: string
+      occupation?: string
     },
     captchaToken: string | null,
   ) =>

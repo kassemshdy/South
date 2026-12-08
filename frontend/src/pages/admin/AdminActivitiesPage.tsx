@@ -54,6 +54,7 @@ interface FormState {
   show_calendar: boolean
   ask_background: boolean
   ask_residence: boolean
+  ask_occupation: boolean
   in_carousel: boolean
   registration_limit: string
   registration_override: RegistrationOverride | 'AUTO'
@@ -76,6 +77,7 @@ const EMPTY: FormState = {
   show_calendar: true,
   ask_background: true,
   ask_residence: false,
+  ask_occupation: false,
   in_carousel: false,
   registration_limit: '',
   registration_override: 'AUTO',
@@ -121,6 +123,7 @@ function toPayload(form: FormState): ActivityInput {
     show_calendar: form.show_calendar,
     ask_background: form.ask_background,
     ask_residence: form.ask_residence,
+    ask_occupation: form.ask_occupation,
     registration_limit: Number.parseInt(form.registration_limit, 10) || null,
     registration_override:
       form.registration_override === 'AUTO' ? null : form.registration_override,
@@ -436,6 +439,7 @@ function ActivityForm({
           show_calendar: activity.show_calendar ?? true,
           ask_background: activity.ask_background ?? true,
           ask_residence: activity.ask_residence ?? false,
+          ask_occupation: activity.ask_occupation ?? false,
           in_carousel: activity.in_carousel ?? false,
           registration_limit:
             activity.registration_limit == null ? '' : String(activity.registration_limit),
@@ -690,6 +694,15 @@ function ActivityForm({
                 />
                 <span>{t('adminActivity.askResidenceLabel')}</span>
               </label>
+              <label className="flex items-start gap-2 text-sm text-ink-700">
+                <input
+                  type="checkbox"
+                  className="mt-0.5 h-4 w-4 accent-brand-600"
+                  checked={form.ask_occupation}
+                  onChange={(event) => set('ask_occupation', event.target.checked)}
+                />
+                <span>{t('adminActivity.askOccupationLabel')}</span>
+              </label>
             </fieldset>
           ) : null}
           <label className="flex items-start gap-2 text-sm text-ink-700">
@@ -850,6 +863,11 @@ function Registrations({ activity }: { activity: AdminActivity }) {
               {row.residence ? (
                 <span className="ms-2 rounded-full bg-sand-100 px-2 py-0.5 text-xs font-semibold text-ink-700" dir="auto">
                   {row.residence}
+                </span>
+              ) : null}
+              {row.occupation ? (
+                <span className="ms-2 rounded-full bg-sand-100 px-2 py-0.5 text-xs font-semibold text-ink-700" dir="auto">
+                  {row.occupation}
                 </span>
               ) : null}
               <span className="ms-2 text-xs text-ink-500">{formatDateTime(row.created_at, locale)}</span>

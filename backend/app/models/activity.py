@@ -95,6 +95,11 @@ class Activity(Base, TimestampMixin):
     ask_residence: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default="false"
     )
+    # "The job or profession" (the owners' request, 8 Dec 2026), for
+    # consultations and training sessions.
+    ask_occupation: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
 
 
 def registration_open(activity: Activity, count: int, ended: bool) -> bool:
@@ -130,6 +135,8 @@ class ActivityRegistration(Base, TimestampMixin):
     background: Mapped[str | None] = mapped_column(String(20), nullable=True)
     # "Main place of residence", free text, when the activity asks for it.
     residence: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    # The job or profession, free text, when the activity asks for it.
+    occupation: Mapped[str | None] = mapped_column(String(120), nullable=True)
 
     activity: Mapped[Activity] = relationship()
 
