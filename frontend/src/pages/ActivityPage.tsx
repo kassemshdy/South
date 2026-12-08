@@ -180,6 +180,7 @@ function SignUpForm({ activity }: { activity: Activity }) {
   const [phone, setPhone] = useState('')
   const [background, setBackground] = useState<ActivityBackground | null>(null)
   const [residence, setResidence] = useState('')
+  const [occupation, setOccupation] = useState('')
   const [captchaToken, setCaptchaToken] = useState<string | null>(null)
   const register = useMutation({
     mutationFn: () =>
@@ -192,6 +193,7 @@ function SignUpForm({ activity }: { activity: Activity }) {
           phone_number: phone,
           ...(activity.ask_background ? { background: background ?? 'other' } : {}),
           ...(activity.ask_residence ? { residence } : {}),
+          ...(activity.ask_occupation ? { occupation } : {}),
         },
         captchaToken,
       ),
@@ -255,6 +257,21 @@ function SignUpForm({ activity }: { activity: Activity }) {
                     autoComplete="address-level2"
                     value={residence}
                     onChange={(event) => setResidence(event.target.value)}
+                  />
+                )}
+              </Field>
+            ) : null}
+            {activity.ask_occupation ? (
+              <Field label={t('activityRegistration.occupationLabel')} required>
+                {(props) => (
+                  <Input
+                    {...props}
+                    required
+                    minLength={2}
+                    maxLength={120}
+                    autoComplete="organization-title"
+                    value={occupation}
+                    onChange={(event) => setOccupation(event.target.value)}
                   />
                 )}
               </Field>

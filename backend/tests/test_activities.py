@@ -347,15 +347,37 @@ def test_an_activity_can_ask_for_residence_instead_of_background(
     url = "/api/activities/residence/register"
     person = {"full_name": ar("order.customer"), "phone_number": "70 111 777"}
     assert client.post(url, json={**person, "residence": "  "}).status_code == 422
-    signed = client.post(
-        url, json={**person, "residence": " Tyre ", "background": "student"}
-    )
+    signed = client.post(url, json={**person, "residence": " Tyre ", "background": "student"})
     assert signed.status_code == 201, signed.text
 
     listed = client.get(
         f"/api/admin/activities/{activity['id']}/registrations", headers=headers
     ).json()
     assert [(row["residence"], row["background"]) for row in listed] == [("Tyre", None)]
+
+
+def test_an_activity_can_ask_for_the_job_or_profession(client: TestClient, admin: User) -> None:
+    """The owners' request, 8 Dec 2026: consultations and training sessions."""
+    headers = admin_headers(client)
+    activity = _create(client, headers, slug="occupation")
+    put = client.put(
+        f"/api/admin/activities/{activity['id']}",
+        headers=headers,
+        json={"ask_occupation": True},
+    )
+    assert put.status_code == 200, put.text
+    assert client.get("/api/activities/occupation").json()["ask_occupation"] is True
+
+    url = "/api/activities/occupation/register"
+    person = {"full_name": ar("order.customer"), "phone_number": "70 111 888"}
+    assert client.post(url, json={**person, "occupation": " "}).status_code == 422
+    signed = client.post(url, json={**person, "occupation": " Nurse "})
+    assert signed.status_code == 201, signed.text
+
+    listed = client.get(
+        f"/api/admin/activities/{activity['id']}/registrations", headers=headers
+    ).json()
+    assert [row["occupation"] for row in listed] == ["Nurse"]
 
 
 def test_an_external_link_or_no_sign_up_closes_the_form(client: TestClient, admin: User) -> None:
@@ -401,9 +423,7 @@ def _wide_jpeg() -> bytes:
     return buffer.getvalue()
 
 
-def test_a_card_image_is_used_for_cards_and_link_previews(
-    client: TestClient, admin: User
-) -> None:
+def test_a_card_image_is_used_for_cards_and_link_previews(client: TestClient, admin: User) -> None:
     """A tall poster stays whole on the activity's page; the cards and the
     link preview use the 16:9 crop (the owners' request, 6 Nov 2026)."""
     headers = admin_headers(client)
@@ -446,9 +466,12 @@ def test_only_content_staff_set_a_card_image(client: TestClient, admin: User) ->
         files={"file": ("card.jpg", _wide_jpeg(), "image/jpeg")},
     )
     assert refused.status_code == 403
-    assert client.delete(
-        f"/api/admin/activities/{activity['id']}/card-image", headers=viewer
-    ).status_code == 403
+    assert (
+        client.delete(
+            f"/api/admin/activities/{activity['id']}/card-image", headers=viewer
+        ).status_code
+        == 403
+    )
 
 
 def test_the_form_closes_at_its_limit_and_staff_can_force_it_either_way(
