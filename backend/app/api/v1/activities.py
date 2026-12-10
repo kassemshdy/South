@@ -190,6 +190,8 @@ def register_for_activity(
         raise RateLimitedError(overall.retry_after_seconds, "activity.rate_limited")
     if activity.ask_residence and not payload.residence:
         raise ValidationError("activity.residence_required", code="residence_required")
+    if activity.ask_occupation and not payload.occupation:
+        raise ValidationError("activity.occupation_required", code="occupation_required")
     verify_captcha(payload.captcha_token, settings, client_ip=client_ip)
 
     db.add(
@@ -199,6 +201,7 @@ def register_for_activity(
             phone_number=payload.phone_number,
             background=payload.background if activity.ask_background else None,
             residence=payload.residence if activity.ask_residence else None,
+            occupation=payload.occupation if activity.ask_occupation else None,
         )
     )
     db.commit()
@@ -321,6 +324,7 @@ def update_activity(
         "show_calendar",
         "ask_background",
         "ask_residence",
+        "ask_occupation",
     ):
         # Not nullable: an explicit null leaves the value as it was.
         if field in data and data[field] is None:

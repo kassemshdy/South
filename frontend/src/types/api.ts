@@ -1442,6 +1442,8 @@ export interface Activity {
   ask_background: boolean
   /** The on-site form asks for the main place of residence. */
   ask_residence: boolean
+  /** The on-site form asks for the job or profession (8 Dec 2026). */
+  ask_occupation: boolean
   /** Whether the on-site form takes a sign-up now (limit, override and dates). */
   registration_open: boolean
 }
@@ -1508,6 +1510,7 @@ export interface ActivityInput {
   show_calendar?: boolean
   ask_background?: boolean
   ask_residence?: boolean
+  ask_occupation?: boolean
   registration_limit?: number | null
   registration_override?: RegistrationOverride | null
   /** The form's "show in carousel" box (update only). */
@@ -1575,6 +1578,8 @@ export interface ActivityRegistration {
   background: ActivityBackground | null
   /** Main place of residence, when the activity asked for it. */
   residence: string | null
+  /** The job or profession, when the activity asked for it. */
+  occupation: string | null
   created_at: string
 }
 
