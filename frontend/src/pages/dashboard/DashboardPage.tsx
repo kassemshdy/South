@@ -145,7 +145,10 @@ export function DashboardPage() {
           {businesses.data.map((business) => (
             // Each shop beside its own products, so the half of the row the
             // card used to leave empty shows what the shop actually sells.
-            <div key={business.id} className="grid items-start gap-5 lg:grid-cols-2">
+            // grid-cols-1, not an implicit column: an implicit one grows to
+            // fit a long product title (it does not wrap) and pushed the whole
+            // dashboard off the side of a phone (owners' screenshot, 10 Dec 2026).
+            <div key={business.id} className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
               <OwnerBusinessCard
                 business={business}
                 views={viewsById.get(business.id)}
