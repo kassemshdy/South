@@ -46,6 +46,30 @@ class ShopifySetupIn(BaseModel):
     description: str | None = Field(default=None, max_length=120)
 
 
+class ShopifyAppIn(BaseModel):
+    """A store's own Shopify app, pasted from the Dev Dashboard. Never stored here."""
+
+    shop: str = Field(min_length=3, max_length=255)
+    name: str = Field(default="", max_length=120)
+    client_id: str = Field(min_length=8, max_length=120)
+    secret: str = Field(min_length=8, max_length=255)
+
+
+class ShopifyAppOut(BaseModel):
+    shop: str
+    name: str
+    client_id: str
+
+
+class ShopifyAppSetupOut(BaseModel):
+    """What the store's own app must be given in Shopify's Dev Dashboard."""
+
+    app_url: str
+    redirect_url: str
+    scopes: str
+    outbound_ips: list[str] = []
+
+
 class SubdomainIn(BaseModel):
     subdomain: str = Field(min_length=2, max_length=63)
 
@@ -108,6 +132,7 @@ class ShopifyStatusOut(BaseModel):
     synced_products: int = 0
     pending_pushes: int = 0
     setup: ShopifySetupOut | None = None
+    app_setup: ShopifyAppSetupOut | None = None
     sync_paused: bool = False
     hidden: bool = False
 

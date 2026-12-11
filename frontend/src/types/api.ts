@@ -1698,6 +1698,14 @@ export interface ShopifyShop {
 }
 
 /** A shop's Shopify store connection, as the admin page shows it. Never the token. */
+/** What a store's own Shopify app must be given, as the connector reports it. */
+export interface ShopifyAppSetup {
+  app_url: string
+  redirect_url: string
+  scopes: string
+  outbound_ips: string[]
+}
+
 export interface ShopifyStatus {
   connected: boolean
   /** Shopify cannot create stores by API: a shop without one signs up here. */
@@ -1719,6 +1727,8 @@ export interface ShopifyStatus {
   pending_pushes: number
   /** What the last store setup did; null until one has run. */
   setup: ShopifySetup | null
+  /** What the store's own app needs in Shopify's Dev Dashboard. */
+  app_setup: ShopifyAppSetup | null
   sync_paused: boolean
   hidden: boolean
 }

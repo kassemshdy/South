@@ -429,5 +429,8 @@
   "shopify.month.10": "تشرين الأول",
   "shopify.month.11": "تشرين الثاني",
   "shopify.month.12": "كانون الأول",
-  "shopify.date": "{day} {month}، {year}"
+  "shopify.date": "{day} {month}، {year}",
+  "shopify.default_app": "هذا معرّف التطبيق المشترك. استخدم معرّف تطبيق المتجر نفسه.",
+  "shopify.bad_app": "يلزم إدخال معرّف التطبيق ورمزه السري معًا.",
+  "shopify.app_exists": "معرّف التطبيق هذا مسجَّل لمتجر آخر."
 }
