@@ -196,6 +196,7 @@ export function AdminShopifyPage() {
                 <ShopifyCard
                   key={selected}
                   businessId={selected}
+                  businessName={selectedShop?.name ?? ""}
                   canManage={canManage}
                 />
               </div>

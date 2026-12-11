@@ -1177,6 +1177,14 @@ export const adminApi = {
       method: 'POST',
       body,
     }),
+  shopifyApp: (
+    id: string,
+    body: { shop: string; name: string; client_id: string; secret: string },
+  ) =>
+    apiRequest<{ shop: string; name: string; client_id: string }>(
+      `/api/admin/businesses/${id}/shopify/app`,
+      { method: 'PUT', body: JSON.stringify(body) },
+    ),
   shopifyControls: (id: string, body: { sync_paused?: boolean; hidden?: boolean }) =>
     apiRequest<ShopifyShop>(`/api/admin/businesses/${id}/shopify/controls`, {
       method: 'PUT',

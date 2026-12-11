@@ -52,6 +52,10 @@ _ERRORS: dict[str, tuple[type[AppError], str, str]] = {
     "store_not_found": (NotFoundError, "shopify.not_connected", "not_connected"),
     "not_connected": (NotFoundError, "shopify.not_connected", "not_connected"),
     "reconnect_required": (ConflictError, "shopify.reconnect_required", "reconnect_required"),
+    "shop_taken": (ConflictError, "shopify.shop_taken", "shop_taken"),
+    "default_app": (ValidationError, "shopify.default_app", "default_app"),
+    "bad_app": (ValidationError, "shopify.bad_app", "bad_app"),
+    "app_exists": (ConflictError, "shopify.app_exists", "app_exists"),
 }
 
 
@@ -97,6 +101,15 @@ class ConnectorClient:
             {"shop": shop, "return_url": return_url, "page_url": page_url},
         )
         return str(body["authorize_url"])
+
+    def put_store_app(
+        self, store_ref: str, shop: str, name: str, client_id: str, secret: str
+    ) -> dict[str, Any]:
+        return self._call(
+            "PUT",
+            f"/v1/stores/{store_ref}/app",
+            {"shop": shop, "name": name, "client_id": client_id, "secret": secret},
+        )
 
     def put_setup(self, store_ref: str, setup: dict[str, Any]) -> None:
         self._call("PUT", f"/v1/stores/{store_ref}/setup", setup)
@@ -286,6 +299,17 @@ class StoreConnectionService:
             admin_page_url(self._settings, business.id),
             shop_page_url(self._settings, business),
         )
+
+    def register_app(
+        self, business: Business, shop: str, name: str, client_id: str, secret: str
+    ) -> dict[str, Any]:
+        """The store's own Shopify app, registered on the connector before install.
+
+        The secret goes straight through: this application never stores it.
+        """
+        if business.status is not BusinessStatus.APPROVED:
+            raise ValidationError("shopify.not_approved", code="shopify_not_approved")
+        return self._client.put_store_app(str(business.id), shop, name, client_id, secret)
 
     def status(self, business: Business) -> tuple[dict[str, Any], dict[str, Any] | None]:
         return self._client.tenant(), self._client.store(str(business.id))
