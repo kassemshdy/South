@@ -380,6 +380,28 @@ def test_an_activity_can_ask_for_the_job_or_profession(client: TestClient, admin
     assert [row["occupation"] for row in listed] == ["Nurse"]
 
 
+def test_an_activity_can_ask_about_the_community_group(client: TestClient, admin: User) -> None:
+    """Ticket 5e2b13a3, 9 Dec 2026: yes or no, and the answer is required."""
+    headers = admin_headers(client)
+    activity = _create(client, headers, slug="community")
+    put = client.put(
+        f"/api/admin/activities/{activity['id']}", headers=headers, json={"ask_community": True}
+    )
+    assert put.status_code == 200, put.text
+    assert client.get("/api/activities/community").json()["ask_community"] is True
+
+    url = "/api/activities/community/register"
+    person = {"full_name": ar("order.customer"), "phone_number": "70 111 999"}
+    assert client.post(url, json=person).status_code == 422
+    signed = client.post(url, json={**person, "in_community": False})
+    assert signed.status_code == 201, signed.text
+
+    listed = client.get(
+        f"/api/admin/activities/{activity['id']}/registrations", headers=headers
+    ).json()
+    assert [row["in_community"] for row in listed] == [False]
+
+
 def test_an_external_link_or_no_sign_up_closes_the_form(client: TestClient, admin: User) -> None:
     headers = admin_headers(client)
     _create(

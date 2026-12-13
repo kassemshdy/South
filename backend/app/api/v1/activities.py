@@ -192,6 +192,8 @@ def register_for_activity(
         raise ValidationError("activity.residence_required", code="residence_required")
     if activity.ask_occupation and not payload.occupation:
         raise ValidationError("activity.occupation_required", code="occupation_required")
+    if activity.ask_community and payload.in_community is None:
+        raise ValidationError("activity.community_required", code="community_required")
     verify_captcha(payload.captcha_token, settings, client_ip=client_ip)
 
     db.add(
@@ -202,6 +204,7 @@ def register_for_activity(
             background=payload.background if activity.ask_background else None,
             residence=payload.residence if activity.ask_residence else None,
             occupation=payload.occupation if activity.ask_occupation else None,
+            in_community=payload.in_community if activity.ask_community else None,
         )
     )
     db.commit()
@@ -325,6 +328,7 @@ def update_activity(
         "ask_background",
         "ask_residence",
         "ask_occupation",
+        "ask_community",
     ):
         # Not nullable: an explicit null leaves the value as it was.
         if field in data and data[field] is None:
