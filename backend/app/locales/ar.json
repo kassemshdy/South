@@ -298,6 +298,7 @@
   "activity.rate_limited": "محاولات كثيرة، يرجى المحاولة لاحقًا.",
   "activity.residence_required": "يرجى كتابة مكان سكنك الأساسي.",
   "activity.occupation_required": "يرجى تحديد نوع الوظيفة أو المهنة.",
+  "activity.community_required": "يرجى الإجابة عن سؤال مجتمع جنوبُنا.",
   "activity.registration_closed": "التسجيل في هذا النشاط مغلق.",
   "activity.external_needs_link": "أضف رابط التسجيل، أو اختر التسجيل على الموقع.",
   "telegram.kind.activity_signup": "تسجيل جديد في نشاط",

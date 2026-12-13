@@ -55,6 +55,7 @@ interface FormState {
   ask_background: boolean
   ask_residence: boolean
   ask_occupation: boolean
+  ask_community: boolean
   in_carousel: boolean
   registration_limit: string
   registration_override: RegistrationOverride | 'AUTO'
@@ -78,6 +79,7 @@ const EMPTY: FormState = {
   ask_background: true,
   ask_residence: false,
   ask_occupation: false,
+  ask_community: false,
   in_carousel: false,
   registration_limit: '',
   registration_override: 'AUTO',
@@ -124,6 +126,7 @@ function toPayload(form: FormState): ActivityInput {
     ask_background: form.ask_background,
     ask_residence: form.ask_residence,
     ask_occupation: form.ask_occupation,
+    ask_community: form.ask_community,
     registration_limit: Number.parseInt(form.registration_limit, 10) || null,
     registration_override:
       form.registration_override === 'AUTO' ? null : form.registration_override,
@@ -440,6 +443,7 @@ function ActivityForm({
           ask_background: activity.ask_background ?? true,
           ask_residence: activity.ask_residence ?? false,
           ask_occupation: activity.ask_occupation ?? false,
+          ask_community: activity.ask_community ?? false,
           in_carousel: activity.in_carousel ?? false,
           registration_limit:
             activity.registration_limit == null ? '' : String(activity.registration_limit),
@@ -703,6 +707,15 @@ function ActivityForm({
                 />
                 <span>{t('adminActivity.askOccupationLabel')}</span>
               </label>
+              <label className="flex items-start gap-2 text-sm text-ink-700">
+                <input
+                  type="checkbox"
+                  className="mt-0.5 h-4 w-4 accent-brand-600"
+                  checked={form.ask_community}
+                  onChange={(event) => set('ask_community', event.target.checked)}
+                />
+                <span>{t('adminActivity.askCommunityLabel')}</span>
+              </label>
             </fieldset>
           ) : null}
           <label className="flex items-start gap-2 text-sm text-ink-700">
@@ -868,6 +881,13 @@ function Registrations({ activity }: { activity: AdminActivity }) {
               {row.occupation ? (
                 <span className="ms-2 rounded-full bg-sand-100 px-2 py-0.5 text-xs font-semibold text-ink-700" dir="auto">
                   {row.occupation}
+                </span>
+              ) : null}
+              {row.in_community !== null ? (
+                <span
+                  className={`ms-2 rounded-full px-2 py-0.5 text-xs font-semibold ${row.in_community ? 'bg-olive-50 text-olive-800' : 'bg-clay-50 text-clay-700'}`}
+                >
+                  {t(row.in_community ? 'adminActivity.inCommunityYes' : 'adminActivity.inCommunityNo')}
                 </span>
               ) : null}
               <span className="ms-2 text-xs text-ink-500">{formatDateTime(row.created_at, locale)}</span>
