@@ -100,6 +100,11 @@ class Activity(Base, TimestampMixin):
     ask_occupation: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default="false"
     )
+    # "Have you been added to the Janoubona Community?" yes/no (ticket
+    # 5e2b13a3, 9 Dec 2026), so the organiser knows whom to add.
+    ask_community: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
 
 
 def registration_open(activity: Activity, count: int, ended: bool) -> bool:
@@ -137,6 +142,8 @@ class ActivityRegistration(Base, TimestampMixin):
     residence: Mapped[str | None] = mapped_column(String(80), nullable=True)
     # The job or profession, free text, when the activity asks for it.
     occupation: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    # The yes/no answer about the community group, when the activity asks it.
+    in_community: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
 
     activity: Mapped[Activity] = relationship()
 

@@ -181,6 +181,7 @@ function SignUpForm({ activity }: { activity: Activity }) {
   const [background, setBackground] = useState<ActivityBackground | null>(null)
   const [residence, setResidence] = useState('')
   const [occupation, setOccupation] = useState('')
+  const [inCommunity, setInCommunity] = useState<boolean | null>(null)
   const [captchaToken, setCaptchaToken] = useState<string | null>(null)
   const register = useMutation({
     mutationFn: () =>
@@ -194,6 +195,7 @@ function SignUpForm({ activity }: { activity: Activity }) {
           ...(activity.ask_background ? { background: background ?? 'other' } : {}),
           ...(activity.ask_residence ? { residence } : {}),
           ...(activity.ask_occupation ? { occupation } : {}),
+          ...(activity.ask_community && inCommunity !== null ? { in_community: inCommunity } : {}),
         },
         captchaToken,
       ),
@@ -275,6 +277,34 @@ function SignUpForm({ activity }: { activity: Activity }) {
                   />
                 )}
               </Field>
+            ) : null}
+            {activity.ask_community ? (
+              <fieldset className="space-y-2">
+                <legend className="mb-2 text-sm font-semibold text-ink-700">
+                  {t('activityRegistration.communityLabel')}
+                  <span className="ms-1 text-clay-500" aria-hidden="true">
+                    *
+                  </span>
+                </legend>
+                {([true, false] as const).map((answer) => (
+                  <label
+                    key={String(answer)}
+                    className="flex cursor-pointer items-center gap-3 rounded-xl border border-ink-100 px-3 py-2.5 has-[:checked]:border-olive-600 has-[:checked]:bg-olive-50"
+                  >
+                    <input
+                      type="radio"
+                      name="in_community"
+                      required
+                      checked={inCommunity === answer}
+                      onChange={() => setInCommunity(answer)}
+                      className="h-4 w-4 accent-olive-700"
+                    />
+                    <span className="text-sm text-ink-900">
+                      {t(answer ? 'activityRegistration.communityYes' : 'activityRegistration.communityNo')}
+                    </span>
+                  </label>
+                ))}
+              </fieldset>
             ) : null}
             {activity.ask_background ? (
             <fieldset className="space-y-2">

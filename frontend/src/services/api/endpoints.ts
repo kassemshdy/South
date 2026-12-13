@@ -553,6 +553,7 @@ export const activityApi = {
       background?: ActivityBackground
       residence?: string
       occupation?: string
+      in_community?: boolean
     },
     captchaToken: string | null,
   ) =>
