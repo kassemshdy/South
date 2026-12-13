@@ -22,6 +22,7 @@ import { ApiError } from "@/services/api/client";
 import { adminApi } from "@/services/api/endpoints";
 import { queryKeys } from "@/services/api/queryKeys";
 
+import { ShopifyGuidedSetup } from "./ShopifyGuidedSetup";
 import { ShopifySetupPanel } from "./ShopifySetup";
 
 /**
@@ -37,9 +38,11 @@ import { ShopifySetupPanel } from "./ShopifySetup";
  */
 export function ShopifyCard({
   businessId,
+  businessName = "",
   canManage,
 }: {
   businessId: string;
+  businessName?: string;
   canManage: boolean;
 }) {
   const t = useT();
@@ -384,6 +387,14 @@ export function ShopifyCard({
                 />
               )}
             </Field>
+            {data.app_setup && data.status !== "UNINSTALLED" ? (
+              <ShopifyGuidedSetup
+                businessId={businessId}
+                businessName={businessName}
+                shop={shop}
+                setup={data.app_setup}
+              />
+            ) : null}
             <Button type="submit" disabled={install.isPending || !shop.trim()}>
               {t("shopify.connect")}
             </Button>

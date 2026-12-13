@@ -30,7 +30,7 @@ from urllib.parse import quote
 import httpx
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from app.api.v1.integrations import get_http_client
@@ -91,7 +91,11 @@ class FakeConnector:
         if path == "/v1/tenant":
             return httpx.Response(200, json={
                 "slug": "janoubona", "name": "Janoubona", "signup_url": "https://signup.test",
-                "subdomain_base": "janoubona.net", "subdomains_available": True})
+                "subdomain_base": "janoubona.net", "subdomains_available": True,
+                "app_setup": {"app_url": "https://connect.test/",
+                              "redirect_url": "https://connect.test/shopify/callback",
+                              "scopes": "read_products,write_products",
+                              "outbound_ips": ["203.0.113.7"]}})
         m = re.fullmatch(r"/v1/stores/([^/]+)(/.*)?", path)
         assert m, path
         ref, rest = m.group(1), m.group(2) or ""
@@ -110,6 +114,11 @@ class FakeConnector:
             return httpx.Response(200, json={"store_ref": ref, **store})
         if rest == "/setup":
             return httpx.Response(202, json={"queued": 1})
+        if rest == "/app":
+            if body["client_id"] == "shared-app-id":
+                return httpx.Response(422, json={"error": {"code": "default_app", "message": "x"}})
+            return httpx.Response(200, json={
+                "shop": body["shop"], "name": body["name"], "client_id": body["client_id"]})
         if rest == "/page":
             if self.page_down:
                 return httpx.Response(500, json={"error": {"code": "boom", "message": "x"}})
@@ -398,6 +407,7 @@ def test_a_reviewer_sees_the_page_but_only_a_manager_connects(
         ("POST", f"/api/admin/businesses/{business.id}/shopify/setup"),
         ("DELETE", f"/api/admin/businesses/{business.id}/shopify"),
         ("PUT", f"/api/admin/businesses/{business.id}/shopify/controls"),
+        ("PUT", f"/api/admin/businesses/{business.id}/shopify/app"),
     ):
         assert shop_client.request(
             method, path, headers=boss, json={"shop": "souk", "subdomain": "souk"}
@@ -899,3 +909,37 @@ def test_the_store_labels_are_the_product_pages_own() -> None:
                           ("expiry_date", "expiryDateLabel"),
                           ("ingredients", "ingredientsLabel")):
             assert back[f"shopify.details.{key}"] == front[f"products.{page}"], key
+
+
+def test_a_manager_registers_the_stores_own_app_and_the_secret_is_not_kept(
+    shop_client: TestClient,
+    db: Session,
+    admin: User,
+    fake: FakeConnector,
+    category: Category,
+    location: Location,
+) -> None:
+    headers = sign_in(shop_client, OWNER_PHONE)
+    business = approved_business(shop_client, db, headers, category, location)
+    staff = admin_headers(shop_client)
+    url = f"/api/admin/businesses/{business.id}/shopify/app"
+    body = {"shop": "souk-x1.myshopify.com", "name": "Janoubona - Souk",
+            "client_id": "own-client-id", "secret": "shpss_own_secret_value"}
+    r = shop_client.put(url, headers=staff, json=body)
+    assert r.status_code == 200, r.text
+    assert r.json() == {"shop": "souk-x1.myshopify.com", "name": "Janoubona - Souk",
+                        "client_id": "own-client-id"}
+    sent = json.loads(fake.calls("PUT", r"/app$")[0].content)
+    assert sent["secret"] == "shpss_own_secret_value"
+    # Nothing of it is kept here.
+    for table in ("store_links", "integration_outbox", "site_settings"):
+        rows = db.execute(text(f"SELECT * FROM {table}")).all()
+        assert "shpss_own_secret_value" not in repr(rows), table
+
+    refused = shop_client.put(url, headers=staff, json={**body, "client_id": "shared-app-id"})
+    assert refused.status_code == 422
+
+    status = shop_client.get(f"/api/admin/businesses/{business.id}/shopify",
+                             headers=staff).json()
+    assert status["app_setup"]["outbound_ips"] == ["203.0.113.7"]
+    assert status["app_setup"]["redirect_url"].endswith("/shopify/callback")

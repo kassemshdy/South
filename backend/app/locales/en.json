@@ -429,5 +429,8 @@
   "shopify.month.10": "October",
   "shopify.month.11": "November",
   "shopify.month.12": "December",
-  "shopify.date": "{day} {month} {year}"
+  "shopify.date": "{day} {month} {year}",
+  "shopify.default_app": "This is the shared app's client ID. Use the client ID of the store's own app.",
+  "shopify.bad_app": "Both the client ID and the secret are needed.",
+  "shopify.app_exists": "This client ID is already registered for another store."
 }

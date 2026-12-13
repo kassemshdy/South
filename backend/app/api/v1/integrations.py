@@ -32,6 +32,9 @@ from app.models.enums import BusinessStatus
 from app.models.integration import IntegrationOutbox, ItemLink, StoreLink
 from app.schemas.common import MessageResponse
 from app.schemas.integration import (
+    ShopifyAppIn,
+    ShopifyAppOut,
+    ShopifyAppSetupOut,
     ShopifyControlsIn,
     ShopifyInstallIn,
     ShopifyInstallOut,
@@ -83,7 +86,9 @@ def _unavailable() -> AppError:
 def _status(
     db: DbSession, business: Business, tenant: dict[str, Any], store: dict[str, Any] | None
 ) -> ShopifyStatusOut:
+    raw_setup = tenant.get("app_setup")
     base = ShopifyStatusOut(
+        app_setup=ShopifyAppSetupOut(**raw_setup) if isinstance(raw_setup, dict) else None,
         connected=False,
         signup_url=tenant.get("signup_url"),
         subdomains_available=bool(tenant.get("subdomains_available")),
@@ -196,6 +201,34 @@ def shopify_install(
     except ConnectorUnavailable as exc:
         raise _unavailable() from exc
     return ShopifyInstallOut(authorize_url=url)
+
+
+@admin_router.put("/businesses/{business_id}/shopify/app", response_model=ShopifyAppOut)
+def shopify_app(
+    payload: ShopifyAppIn,
+    business_id: uuid.UUID,
+    admin: AdminUser,
+    db: DbSession,
+    settings: ConnectorSettings,
+    http: HttpClient,
+) -> ShopifyAppOut:
+    """Register the store's own Shopify app on the connector, before it is installed.
+
+    Replaces the operator page for this step: the client id and secret pasted
+    from Shopify's Dev Dashboard go to the connector, which keeps the secret
+    encrypted; nothing of it is stored or logged here.
+    """
+    business = _business(db, business_id)
+    try:
+        app = StoreConnectionService(db, settings, http).register_app(
+            business, payload.shop, payload.name, payload.client_id, payload.secret
+        )
+    except ConnectorUnavailable as exc:
+        raise _unavailable() from exc
+    return ShopifyAppOut(
+        shop=str(app.get("shop", "")), name=str(app.get("name", "")),
+        client_id=str(app.get("client_id", "")),
+    )
 
 
 @admin_router.post("/businesses/{business_id}/shopify/sync", response_model=SyncQueuedOut)
