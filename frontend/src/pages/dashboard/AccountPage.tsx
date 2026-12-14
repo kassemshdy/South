@@ -536,6 +536,7 @@ export function DocumentCard({
   queryKey,
   read,
   upload: uploadFile,
+  onUploaded,
 }: {
   icon: ReactNode
   titleKey: TranslationKey
@@ -545,6 +546,8 @@ export function DocumentCard({
   queryKey: readonly string[]
   read: () => Promise<VerificationDocument | null>
   upload: (file: File) => Promise<VerificationDocument>
+  /** Called after a successful upload, e.g. to refresh a readiness list. */
+  onUploaded?: () => void
 }) {
   const t = useT()
   const { locale } = useI18n()
@@ -562,6 +565,7 @@ export function DocumentCard({
     onSuccess: () => {
       toast.success(t('account.documentUpload'))
       void queryClient.invalidateQueries({ queryKey })
+      onUploaded?.()
     },
     onError: (error) =>
       toast.error(t('account.documentUploadFailed'), error instanceof ApiError ? error.message : undefined),
