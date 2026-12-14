@@ -1788,6 +1788,7 @@
   "shopify.guide.openDevDashboard": "فتح لوحة المطوّرين",
   "shopify.guide.clientId": "معرّف التطبيق (Client ID)",
   "shopify.guide.secret": "الرمز السري (Secret)",
+  "shopify.guide.needShop": "أدخل عنوان المتجر *.myshopify.com في الخانة أعلاه أولًا.",
   "shopify.guide.saveApp": "حفظ التطبيق",
   "shopify.guide.appSaved": "سُجِّل تطبيق المتجر.",
   "shopify.guide.step3": "3. في إعدادات التطبيق أضف عناوين IP هذه إلى قائمة السماح، ثم اختر التوزيع المخصّص لعنوان المتجر، وافتح رابط التثبيت من لوحة تحكم المتجر وثبّت التطبيق.",

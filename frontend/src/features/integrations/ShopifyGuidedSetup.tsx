@@ -1,6 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 import { Check, Copy, ExternalLink, KeyRound } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
@@ -59,9 +59,12 @@ export function ShopifyGuidedSetup({
       ),
   });
 
-  const onSave = (event: FormEvent) => {
-    event.preventDefault();
-    if (shop.trim() && clientId.trim() && secret.trim()) register.mutate();
+  // Not a form: the guide sits inside the card's connect form, and a nested
+  // form is dropped by the browser, so its submit button connected the store
+  // instead of saving the app.
+  const ready = Boolean(shop.trim() && clientId.trim() && secret.trim());
+  const save = () => {
+    if (ready && !register.isPending) register.mutate();
   };
 
   return (
@@ -86,7 +89,16 @@ export function ShopifyGuidedSetup({
               {t("shopify.guide.openDevDashboard")}
             </a>
           </Button>
-          <form onSubmit={onSave} className="space-y-2">
+          <div
+            className="space-y-2"
+            onKeyDown={(event) => {
+              // Enter in these fields would otherwise submit the connect form.
+              if (event.key === "Enter") {
+                event.preventDefault();
+                save();
+              }
+            }}
+          >
             <Field label={t("shopify.guide.clientId")}>
               {(field) => (
                 <Input
@@ -111,15 +123,14 @@ export function ShopifyGuidedSetup({
                 />
               )}
             </Field>
+            {!shop.trim() ? (
+              <p className="text-clay-700">{t("shopify.guide.needShop")}</p>
+            ) : null}
             <Button
-              type="submit"
+              type="button"
               size="sm"
-              disabled={
-                register.isPending ||
-                !shop.trim() ||
-                !clientId.trim() ||
-                !secret.trim()
-              }
+              onClick={save}
+              disabled={register.isPending || !ready}
             >
               <KeyRound className="h-4 w-4" aria-hidden="true" />
               {t("shopify.guide.saveApp")}
@@ -130,7 +141,7 @@ export function ShopifyGuidedSetup({
                 <span dir="ltr">{saved}</span>
               </p>
             ) : null}
-          </form>
+          </div>
         </li>
 
         <li className="space-y-2">
