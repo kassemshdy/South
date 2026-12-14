@@ -56,6 +56,7 @@ _ERRORS: dict[str, tuple[type[AppError], str, str]] = {
     "default_app": (ValidationError, "shopify.default_app", "default_app"),
     "bad_app": (ValidationError, "shopify.bad_app", "bad_app"),
     "app_exists": (ConflictError, "shopify.app_exists", "app_exists"),
+    "no_store_app": (ValidationError, "shopify.no_store_app", "no_store_app"),
 }
 
 

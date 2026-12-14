@@ -100,6 +100,8 @@ class FakeConnector:
         assert m, path
         ref, rest = m.group(1), m.group(2) or ""
         if rest == "/connect":
+            if "noapp" in body["shop"]:
+                return httpx.Response(422, json={"error": {"code": "no_store_app", "message": "x"}})
             if "evil" in body["shop"]:
                 return httpx.Response(422, json={"error": {"code": "bad_shop", "message": "x"}})
             return httpx.Response(200, json={
@@ -943,3 +945,25 @@ def test_a_manager_registers_the_stores_own_app_and_the_secret_is_not_kept(
                              headers=staff).json()
     assert status["app_setup"]["outbound_ips"] == ["203.0.113.7"]
     assert status["app_setup"]["redirect_url"].endswith("/shopify/callback")
+
+
+def test_connecting_a_store_without_its_own_app_says_so_in_our_words(
+    shop_client: TestClient,
+    db: Session,
+    admin: User,
+    fake: FakeConnector,
+    category: Category,
+    location: Location,
+) -> None:
+    from app.core.i18n import translate
+
+    headers = sign_in(shop_client, OWNER_PHONE)
+    business = approved_business(shop_client, db, headers, category, location)
+    r = shop_client.post(
+        f"/api/admin/businesses/{business.id}/shopify/install",
+        headers=admin_headers(shop_client),
+        json={"shop": "noapp.myshopify.com"},
+    )
+    assert r.status_code == 422
+    assert r.json()["error"]["code"] == "no_store_app"
+    assert r.json()["error"]["message"] == translate("shopify.no_store_app", "ar")
