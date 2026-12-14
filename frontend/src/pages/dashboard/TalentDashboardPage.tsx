@@ -1,6 +1,6 @@
 import * as Tabs from '@radix-ui/react-tabs'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { AlertTriangle, ArrowRight, ExternalLink, Send, Trash2 } from 'lucide-react'
+import { AlertTriangle, ArrowRight, ExternalLink, Send, ShieldCheck, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 
@@ -22,7 +22,8 @@ import { OwnerTestimonials } from '@/features/testimonials/OwnerTestimonials'
 import { useSeo } from '@/hooks/useSeo'
 import { useT, type TranslationKey } from '@/i18n'
 import { ApiError } from '@/services/api/client'
-import { insightsApi, ownerApi, ownerTalentApi, type TalentPayload } from '@/services/api/endpoints'
+import { authApi, insightsApi, ownerApi, ownerTalentApi, type TalentPayload } from '@/services/api/endpoints'
+import { DocumentCard } from '@/pages/dashboard/AccountPage'
 import { queryKeys } from '@/services/api/queryKeys'
 
 /**
@@ -228,6 +229,26 @@ export function TalentDashboardPage() {
               <li key={key}>{t(key as TranslationKey)}</li>
             ))}
           </ul>
+        </div>
+      ) : null}
+
+      {/* The ID upload on this page itself (tickets cdab8a87/e1d7da8e,
+          2 Dec 2026): the list above sent a job seeker to the account page,
+          which she could not find on her phone, so she could not submit. */}
+      {canSubmit && missing.includes('talent.field.identity') ? (
+        <div className="mb-6">
+          <DocumentCard
+            icon={<ShieldCheck className="h-5 w-5 text-brand-700" aria-hidden="true" />}
+            titleKey="account.documentFrontTitle"
+            hintKey="account.documentHint"
+            noteKey="register.documentAlternative"
+            queryKey={queryKeys.myVerificationDocument}
+            read={authApi.getVerificationDocument}
+            upload={authApi.uploadVerificationDocument}
+            onUploaded={() =>
+              void queryClient.invalidateQueries({ queryKey: queryKeys.myTalentReadiness })
+            }
+          />
         </div>
       ) : null}
 
