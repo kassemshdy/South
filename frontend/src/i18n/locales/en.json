@@ -1788,6 +1788,7 @@
   "shopify.guide.openDevDashboard": "Open the Dev Dashboard",
   "shopify.guide.clientId": "Client ID",
   "shopify.guide.secret": "Secret",
+  "shopify.guide.needShop": "Enter the store's *.myshopify.com address in the box above first.",
   "shopify.guide.saveApp": "Save the app",
   "shopify.guide.appSaved": "The store's app is registered.",
   "shopify.guide.step3": "3. In the app's settings, add these IP addresses to its allowlist, then choose custom distribution for the store's address, and open the install link from the store's admin and install the app.",
