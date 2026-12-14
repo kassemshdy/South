@@ -145,7 +145,9 @@ type Query = Record<string, string | number | boolean | undefined | null>
 
 interface RequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
-  body?: unknown
+  /** Encoded here as JSON. An object, never a string: passing
+   *  JSON.stringify(...) would encode it twice and the API would answer 422. */
+  body?: object
   query?: Query
   formData?: FormData
   signal?: AbortSignal

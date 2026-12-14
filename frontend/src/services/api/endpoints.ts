@@ -1184,12 +1184,12 @@ export const adminApi = {
   ) =>
     apiRequest<{ shop: string; name: string; client_id: string }>(
       `/api/admin/businesses/${id}/shopify/app`,
-      { method: 'PUT', body: JSON.stringify(body) },
+      { method: 'PUT', body },
     ),
   shopifyControls: (id: string, body: { sync_paused?: boolean; hidden?: boolean }) =>
     apiRequest<ShopifyShop>(`/api/admin/businesses/${id}/shopify/controls`, {
       method: 'PUT',
-      body: JSON.stringify(body),
+      body,
     }),
   shopifyDisconnect: (id: string) =>
     apiRequest<{ message: string }>(`/api/admin/businesses/${id}/shopify`, { method: 'DELETE' }),
