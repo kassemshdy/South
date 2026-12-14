@@ -433,5 +433,6 @@
   "shopify.date": "{day} {month} {year}",
   "shopify.default_app": "This is the shared app's client ID. Use the client ID of the store's own app.",
   "shopify.bad_app": "Both the client ID and the secret are needed.",
-  "shopify.app_exists": "This client ID is already registered for another store."
+  "shopify.app_exists": "This client ID is already registered for another store.",
+  "shopify.no_store_app": "Save the store's own app first (step 2 of the guide), then connect."
 }
