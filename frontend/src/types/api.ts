@@ -1446,6 +1446,8 @@ export interface Activity {
   ask_occupation: boolean
   /** The on-site form asks whether they joined the Janoubona Community (9 Dec 2026). */
   ask_community: boolean
+  /** The on-site form shows Cloudflare's robot check (staff choose, 15 Dec 2026). */
+  require_captcha: boolean
   /** Whether the on-site form takes a sign-up now (limit, override and dates). */
   registration_open: boolean
 }
@@ -1514,6 +1516,7 @@ export interface ActivityInput {
   ask_residence?: boolean
   ask_occupation?: boolean
   ask_community?: boolean
+  require_captcha?: boolean
   registration_limit?: number | null
   registration_override?: RegistrationOverride | null
   /** The form's "show in carousel" box (update only). */

@@ -3,6 +3,7 @@ import {
   Archive,
   ArchiveRestore,
   Crop,
+  Download,
   GalleryHorizontal,
   ImagePlus,
   Megaphone,
@@ -57,6 +58,7 @@ interface FormState {
   ask_residence: boolean
   ask_occupation: boolean
   ask_community: boolean
+  require_captcha: boolean
   in_carousel: boolean
   registration_limit: string
   registration_override: RegistrationOverride | 'AUTO'
@@ -81,6 +83,7 @@ const EMPTY: FormState = {
   ask_residence: false,
   ask_occupation: false,
   ask_community: false,
+  require_captcha: true,
   in_carousel: false,
   registration_limit: '',
   registration_override: 'AUTO',
@@ -128,6 +131,7 @@ function toPayload(form: FormState): ActivityInput {
     ask_residence: form.ask_residence,
     ask_occupation: form.ask_occupation,
     ask_community: form.ask_community,
+    require_captcha: form.require_captcha,
     registration_limit: Number.parseInt(form.registration_limit, 10) || null,
     registration_override:
       form.registration_override === 'AUTO' ? null : form.registration_override,
@@ -454,6 +458,7 @@ function ActivityForm({
           ask_residence: activity.ask_residence ?? false,
           ask_occupation: activity.ask_occupation ?? false,
           ask_community: activity.ask_community ?? false,
+          require_captcha: activity.require_captcha ?? true,
           in_carousel: activity.in_carousel ?? false,
           registration_limit:
             activity.registration_limit == null ? '' : String(activity.registration_limit),
@@ -726,6 +731,15 @@ function ActivityForm({
                 />
                 <span>{t('adminActivity.askCommunityLabel')}</span>
               </label>
+              <label className="flex items-start gap-2 text-sm text-ink-700">
+                <input
+                  type="checkbox"
+                  className="mt-0.5 h-4 w-4 accent-brand-600"
+                  checked={form.require_captcha}
+                  onChange={(event) => set('require_captcha', event.target.checked)}
+                />
+                <span>{t('adminActivity.requireCaptchaLabel')}</span>
+              </label>
             </fieldset>
           ) : null}
           <label className="flex items-start gap-2 text-sm text-ink-700">
@@ -859,7 +873,49 @@ function Registrations({ activity }: { activity: AdminActivity }) {
   if ((rows.data ?? []).length === 0) {
     return <p className="text-sm text-ink-500">{t('admin.workshopNoRegistrations')}</p>
   }
+  // A spreadsheet of what is on screen, built here: the same rows the list
+  // shows, so it needs no route of its own (15 Dec 2026). A UTF-8 byte-order
+  // mark, or Excel reads the Arabic as mojibake; a leading apostrophe on text
+  // that a spreadsheet would run as a formula.
+  const exportCsv = () => {
+    const cell = (value: string) => {
+      const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value
+      return `"${safe.replace(/"/g, '""')}"`
+    }
+    const header = [
+      t('workshops.nameLabel'),
+      t('workshops.phoneLabel'),
+      t('activityRegistration.backgroundLabel'),
+      t('activityRegistration.residenceLabel'),
+      t('activityRegistration.occupationLabel'),
+      t('activityRegistration.communityLabel'),
+      t('adminCandidate.date'),
+    ]
+    const lines = (rows.data ?? []).map((row) => [
+      row.full_name,
+      row.phone_number,
+      row.background ? t(`activityRegistration.background.${row.background}`) : '',
+      row.residence ?? '',
+      row.occupation ?? '',
+      row.in_community === null
+        ? ''
+        : t(row.in_community ? 'adminActivity.inCommunityYes' : 'adminActivity.inCommunityNo'),
+      formatDateTime(row.created_at, locale),
+    ])
+    const csv = [header, ...lines].map((line) => line.map(cell).join(',')).join('\r\n')
+    const url = URL.createObjectURL(new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8' }))
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `${activity.slug.slice(0, 60)}.csv`
+    link.click()
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
   return (
+    <div className="space-y-2">
+    <Button variant="outline" size="sm" onClick={exportCsv}>
+      <Download className="h-4 w-4" aria-hidden="true" />
+      {t('adminActivity.exportRegistrations')}
+    </Button>
     <ul className="divide-y divide-ink-100 rounded-xl border border-ink-100">
       {rows.data?.map((row) => {
         const href = whatsappHref(
@@ -917,5 +973,6 @@ function Registrations({ activity }: { activity: AdminActivity }) {
         )
       })}
     </ul>
+    </div>
   )
 }
