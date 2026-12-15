@@ -26,6 +26,7 @@ from starlette.types import Scope
 
 from app.api.router import api_router
 from app.api.v1 import seo as seo_router
+from app.api.v1.activities import find_public_activity
 from app.core import cache as public_cache
 from app.core.config import Settings, get_settings
 from app.core.errors import AppError, RateLimitedError
@@ -48,7 +49,6 @@ from app.core.seo import (
 )
 from app.core.validation_messages import field_errors
 from app.database.session import SessionLocal
-from app.models.activity import Activity
 from app.models.business import Business
 from app.models.enums import ImageKind
 from app.models.site_setting import SiteSetting
@@ -626,19 +626,14 @@ def _mount_frontend(app: FastAPI, settings: Settings) -> None:
                         )
                 finally:
                     db.close()
-            elif path.startswith("activities/"):
+            elif path.startswith(("activities/", "a/")):
                 # A shared announcement shows its photograph and summary on
-                # WhatsApp and Facebook (the owners' ticket, 31 Oct 2026).
-                slug = path.removeprefix("activities/").split("/")[0]
+                # WhatsApp and Facebook (the owners' ticket, 31 Oct 2026),
+                # by its slug or by its short link (15 Dec 2026).
+                slug = path.split("/", 1)[1].split("/")[0]
                 db = SessionLocal()
                 try:
-                    activity = db.execute(
-                        select(Activity).where(
-                            Activity.slug == slug,
-                            Activity.is_archived.is_(False),
-                            Activity.image_url.is_not(None),
-                        )
-                    ).scalar_one_or_none()
+                    activity = find_public_activity(db, slug)
                     if activity is not None:
                         tags = SeoTags(
                             title=f"{activity.title} | {translate('app.name')}",

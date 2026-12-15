@@ -54,7 +54,8 @@ export function ActivityPage() {
     enabled: slug.length > 0,
   })
   const data = activity.data
-  const canonicalPath = `/activities/${encodeURIComponent(slug)}`
+  // Opened by its short link (`/a/c84969c1`), the page still names its slug.
+  const canonicalPath = `/activities/${encodeURIComponent(data?.slug ?? slug)}`
   useSeo({
     title: data ? `${data.title} | ${t('app.name')}` : t('activities.title'),
     description: (data?.summary ?? data?.body)?.slice(0, 160),
@@ -183,6 +184,7 @@ function SignUpForm({ activity }: { activity: Activity }) {
   const [occupation, setOccupation] = useState('')
   const [inCommunity, setInCommunity] = useState<boolean | null>(null)
   const [captchaToken, setCaptchaToken] = useState<string | null>(null)
+  const [captchaError, setCaptchaError] = useState<string | null>(null)
   const register = useMutation({
     mutationFn: () =>
       activityApi.register(
@@ -198,6 +200,7 @@ function SignUpForm({ activity }: { activity: Activity }) {
           ...(activity.ask_community && inCommunity !== null ? { in_community: inCommunity } : {}),
         },
         captchaToken,
+        captchaError,
       ),
     onError: (error) =>
       toast.error(t('workshops.failed'), error instanceof ApiError ? error.message : undefined),
@@ -335,7 +338,13 @@ function SignUpForm({ activity }: { activity: Activity }) {
               ))}
             </fieldset>
             ) : null}
-            <Turnstile onToken={setCaptchaToken} />
+            <Turnstile
+              onToken={(token) => {
+                setCaptchaToken(token)
+                if (token) setCaptchaError(null)
+              }}
+              onUnavailable={setCaptchaError}
+            />
             <Button type="submit" block loading={register.isPending}>
               <Send className="h-5 w-5" aria-hidden="true" />
               {t('workshops.submit')}
