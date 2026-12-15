@@ -580,3 +580,33 @@ def test_a_check_that_failed_in_the_browser_lets_the_sign_up_through(
         },
     )
     assert signed.status_code == 201, signed.text
+
+
+def test_staff_can_turn_the_robot_check_off_for_one_activity(
+    client: TestClient, admin: User, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """On by default; unticked, the form takes a sign-up with no check at all
+    (staff choose per activity, 15 Dec 2026)."""
+    from app.core.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "turnstile_secret_key", "secret")
+    headers = admin_headers(client)
+    checked = _create(client, headers, slug="checked")
+    unchecked = _create(client, headers, slug="unchecked", require_captcha=False)
+    assert checked["require_captcha"] is True
+    assert unchecked["require_captcha"] is False
+    assert client.get("/api/activities/unchecked").json()["require_captcha"] is False
+
+    assert _sign_up(client, "checked").status_code == 422
+    signed = _sign_up(client, "unchecked")
+    assert signed.status_code == 201, signed.text
+
+    # Ticked again, the check is back; a null leaves it as it was.
+    client.put(
+        f"/api/admin/activities/{unchecked['id']}", headers=headers, json={"require_captcha": None}
+    )
+    assert client.get("/api/activities/unchecked").json()["require_captcha"] is False
+    client.put(
+        f"/api/admin/activities/{unchecked['id']}", headers=headers, json={"require_captcha": True}
+    )
+    assert _sign_up(client, "unchecked", phone="70 111 446").status_code == 422

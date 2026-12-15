@@ -2688,5 +2688,6 @@
   "growthProgramme.add": "Add to growth programme",
   "growthProgramme.added": "Added to the growth programme.",
   "admin.categoryIconLabel": "Icon for “{name}”",
-  "adminActivity.copyShortLink": "Copy short link"
+  "adminActivity.copyShortLink": "Copy short link",
+  "adminActivity.requireCaptchaLabel": "Require the robot check"
 }

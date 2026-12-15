@@ -57,6 +57,7 @@ interface FormState {
   ask_residence: boolean
   ask_occupation: boolean
   ask_community: boolean
+  require_captcha: boolean
   in_carousel: boolean
   registration_limit: string
   registration_override: RegistrationOverride | 'AUTO'
@@ -81,6 +82,7 @@ const EMPTY: FormState = {
   ask_residence: false,
   ask_occupation: false,
   ask_community: false,
+  require_captcha: true,
   in_carousel: false,
   registration_limit: '',
   registration_override: 'AUTO',
@@ -128,6 +130,7 @@ function toPayload(form: FormState): ActivityInput {
     ask_residence: form.ask_residence,
     ask_occupation: form.ask_occupation,
     ask_community: form.ask_community,
+    require_captcha: form.require_captcha,
     registration_limit: Number.parseInt(form.registration_limit, 10) || null,
     registration_override:
       form.registration_override === 'AUTO' ? null : form.registration_override,
@@ -454,6 +457,7 @@ function ActivityForm({
           ask_residence: activity.ask_residence ?? false,
           ask_occupation: activity.ask_occupation ?? false,
           ask_community: activity.ask_community ?? false,
+          require_captcha: activity.require_captcha ?? true,
           in_carousel: activity.in_carousel ?? false,
           registration_limit:
             activity.registration_limit == null ? '' : String(activity.registration_limit),
@@ -725,6 +729,15 @@ function ActivityForm({
                   onChange={(event) => set('ask_community', event.target.checked)}
                 />
                 <span>{t('adminActivity.askCommunityLabel')}</span>
+              </label>
+              <label className="flex items-start gap-2 text-sm text-ink-700">
+                <input
+                  type="checkbox"
+                  className="mt-0.5 h-4 w-4 accent-brand-600"
+                  checked={form.require_captcha}
+                  onChange={(event) => set('require_captcha', event.target.checked)}
+                />
+                <span>{t('adminActivity.requireCaptchaLabel')}</span>
               </label>
             </fieldset>
           ) : null}

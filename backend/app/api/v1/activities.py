@@ -228,7 +228,9 @@ def register_for_activity(
         raise ValidationError("activity.occupation_required", code="occupation_required")
     if activity.ask_community and payload.in_community is None:
         raise ValidationError("activity.community_required", code="community_required")
-    if payload.captcha_token is None and payload.captcha_error:
+    if not activity.require_captcha:
+        pass  # staff turned the check off for this activity
+    elif payload.captcha_token is None and payload.captcha_error:
         # The check failed inside the visitor's browser and its retries failed
         # too (in-app browsers, shared mobile addresses): the sign-up is let
         # through on the rate limits above alone (the owners' decision, 15 Dec
@@ -373,6 +375,7 @@ def update_activity(
         "ask_residence",
         "ask_occupation",
         "ask_community",
+        "require_captcha",
     ):
         # Not nullable: an explicit null leaves the value as it was.
         if field in data and data[field] is None:

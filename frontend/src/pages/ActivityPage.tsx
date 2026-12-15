@@ -338,13 +338,15 @@ function SignUpForm({ activity }: { activity: Activity }) {
               ))}
             </fieldset>
             ) : null}
-            <Turnstile
-              onToken={(token) => {
-                setCaptchaToken(token)
-                if (token) setCaptchaError(null)
-              }}
-              onUnavailable={setCaptchaError}
-            />
+            {activity.require_captcha ? (
+              <Turnstile
+                onToken={(token) => {
+                  setCaptchaToken(token)
+                  if (token) setCaptchaError(null)
+                }}
+                onUnavailable={setCaptchaError}
+              />
+            ) : null}
             <Button type="submit" block loading={register.isPending}>
               <Send className="h-5 w-5" aria-hidden="true" />
               {t('workshops.submit')}

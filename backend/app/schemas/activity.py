@@ -54,6 +54,7 @@ class ActivityIn(BaseModel):
     ask_residence: bool = False
     ask_occupation: bool = False
     ask_community: bool = False
+    require_captcha: bool = True
     registration_limit: int | None = Field(default=None, ge=1, le=100_000)
     registration_override: RegistrationOverride | None = None
 
@@ -93,6 +94,7 @@ class ActivityUpdateIn(BaseModel):
     ask_residence: bool | None = None
     ask_occupation: bool | None = None
     ask_community: bool | None = None
+    require_captcha: bool | None = None
     # Null clears either: no limit, and the limit decides again.
     registration_limit: int | None = Field(default=None, ge=1, le=100_000)
     registration_override: RegistrationOverride | None = None
@@ -127,6 +129,7 @@ class ActivityOut(ORMModel):
     ask_residence: bool = False
     ask_occupation: bool = False
     ask_community: bool = False
+    require_captcha: bool = True
     # Whether the on-site form takes a sign-up now (the limit, the
     # administrator's override and the dates together); never the count.
     registration_open: bool = False
