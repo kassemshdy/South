@@ -105,6 +105,11 @@ class Activity(Base, TimestampMixin):
     ask_community: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default="false"
     )
+    # Whether the sign-up form shows Cloudflare's robot check (staff choose
+    # per activity, 15 Dec 2026). Off, the rate limits alone protect it.
+    require_captcha: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default="true"
+    )
 
 
 def registration_open(activity: Activity, count: int, ended: bool) -> bool:
