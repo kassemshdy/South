@@ -1,5 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
-import { Check, Copy, ExternalLink, KeyRound } from "lucide-react";
+import { AlertTriangle, Check, Copy, ExternalLink, KeyRound } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
@@ -72,7 +72,18 @@ export function ShopifyGuidedSetup({
       <p className="font-semibold text-ink-900">{t("shopify.guide.title")}</p>
 
       <ol className="space-y-4 text-sm text-ink-700">
-        <li>{t("shopify.guide.step1")}</li>
+        <li className="space-y-2">
+          <p>{t("shopify.guide.step1")}</p>
+          {/* Shopify creates a Lebanese store in LBP, and a product is never
+              converted: forgetting this sends nothing. */}
+          <p
+            role="note"
+            className="flex items-start gap-2 rounded-lg border border-clay-200 bg-clay-50 p-2 font-semibold text-clay-800"
+          >
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            {t("shopify.guide.currencyReminder")}
+          </p>
+        </li>
 
         <li className="space-y-2">
           <p>{t("shopify.guide.step2")}</p>
