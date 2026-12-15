@@ -2689,5 +2689,6 @@
   "growthProgramme.added": "Added to the growth programme.",
   "admin.categoryIconLabel": "Icon for “{name}”",
   "adminActivity.copyShortLink": "Copy short link",
-  "adminActivity.requireCaptchaLabel": "Require the robot check"
+  "adminActivity.requireCaptchaLabel": "Require the robot check",
+  "adminActivity.exportRegistrations": "Download sign-ups (Excel)"
 }

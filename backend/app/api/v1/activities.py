@@ -242,6 +242,20 @@ def register_for_activity(
     else:
         verify_captcha(payload.captcha_token, settings, client_ip=client_ip)
 
+    already = db.execute(
+        select(ActivityRegistration.id)
+        .where(
+            ActivityRegistration.activity_id == activity.id,
+            ActivityRegistration.phone_number == payload.phone_number,
+        )
+        .limit(1)
+    ).scalar_one_or_none()
+    if already is not None:
+        # The same number twice is the same person pressing again, not a
+        # second seat (15 Dec 2026): the first sign-up stands and they read
+        # the same answer, so nothing new is stored.
+        return MessageResponse(message=translate("activity.registered"))
+
     db.add(
         ActivityRegistration(
             activity_id=activity.id,

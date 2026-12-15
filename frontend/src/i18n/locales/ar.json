@@ -2689,5 +2689,6 @@
   "growthProgramme.added": "أُضيف إلى برنامج النمو.",
   "admin.categoryIconLabel": "أيقونة «{name}»",
   "adminActivity.copyShortLink": "نسخ الرابط القصير",
-  "adminActivity.requireCaptchaLabel": "اطلب التحقق من أن المسجّل ليس روبوتاً"
+  "adminActivity.requireCaptchaLabel": "اطلب التحقق من أن المسجّل ليس روبوتاً",
+  "adminActivity.exportRegistrations": "تنزيل قائمة المسجّلين (Excel)"
 }

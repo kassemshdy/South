@@ -610,3 +610,17 @@ def test_staff_can_turn_the_robot_check_off_for_one_activity(
         f"/api/admin/activities/{unchecked['id']}", headers=headers, json={"require_captcha": True}
     )
     assert _sign_up(client, "unchecked", phone="70 111 446").status_code == 422
+
+
+def test_the_same_number_twice_is_one_sign_up(client: TestClient, admin: User) -> None:
+    """Pressing again, or coming back, does not add a second row (15 Dec 2026)."""
+    headers = admin_headers(client)
+    activity = _create(client, headers, slug="once")
+    first = _sign_up(client, "once", phone="70 111 447")
+    again = _sign_up(client, "once", phone="+961 70 111 447")
+    assert first.status_code == again.status_code == 201
+    assert again.json() == first.json()
+    listed = client.get(
+        f"/api/admin/activities/{activity['id']}/registrations", headers=headers
+    ).json()
+    assert len(listed) == 1
