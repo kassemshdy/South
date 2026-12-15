@@ -2687,5 +2687,6 @@
   "growthProgramme.notIn": "This shop is not in the growth programme. Adding it saves today's numbers to compare later.",
   "growthProgramme.add": "Add to growth programme",
   "growthProgramme.added": "Added to the growth programme.",
-  "admin.categoryIconLabel": "Icon for “{name}”"
+  "admin.categoryIconLabel": "Icon for “{name}”",
+  "adminActivity.copyShortLink": "Copy short link"
 }

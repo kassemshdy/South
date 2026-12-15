@@ -292,6 +292,8 @@ export function App() {
           <Route path="activities" element={<ActivitiesPage />} />
           <Route path="map" element={<SouthMapPage />} />
           <Route path="activities/:slug" element={<ActivityPage />} />
+          {/* The short link staff share on WhatsApp: no Arabic to be mangled. */}
+          <Route path="a/:slug" element={<ActivityPage />} />
           <Route path="vacancies" element={<VacanciesPage />} />
           <Route path="vacancies/offer" element={<JobOfferPage />} />
           <Route path="vacancies/:slug" element={<VacancyPage />} />
