@@ -36,9 +36,10 @@ interface TurnstileApi {
       language: string
       callback: (token: string) => void
       'expired-callback': () => void
-      'error-callback': () => void
+      'error-callback': (code?: string) => boolean | void
     },
   ) => string
+  reset: (widgetId: string) => void
   remove: (widgetId: string) => void
 }
 
@@ -79,9 +80,10 @@ interface TurnstileProps {
   /**
    * The check could not be shown or solved at all: the script did not load,
    * or the widget reported an error. Not called for an expired token, which
-   * the widget renews by itself.
+   * the widget renews by itself. `code` is Cloudflare's error code, when the
+   * widget gave one, so the server can log why.
    */
-  onUnavailable?: () => void
+  onUnavailable?: (code: string) => void
 }
 
 export function Turnstile({ onToken, onUnavailable }: TurnstileProps) {
@@ -103,6 +105,10 @@ export function Turnstile({ onToken, onUnavailable }: TurnstileProps) {
 
     let widgetId: string | null = null
     let cancelled = false
+    // A failed check is tried again before the form is told: on a phone it
+    // often passes on the second attempt (15 Dec 2026).
+    let retries = 0
+    let retryTimer: number | undefined
 
     void loadScript()
       .then(() => {
@@ -112,9 +118,19 @@ export function Turnstile({ onToken, onUnavailable }: TurnstileProps) {
           language: activeLocale(),
           callback: (token) => onTokenRef.current(token),
           'expired-callback': () => onTokenRef.current(null),
-          'error-callback': () => {
+          'error-callback': (code) => {
             onTokenRef.current(null)
-            onUnavailableRef.current?.()
+            if (retries < 2 && widgetId) {
+              retries += 1
+              const id = widgetId
+              retryTimer = window.setTimeout(() => {
+                if (!cancelled) window.turnstile?.reset(id)
+              }, 1500)
+            } else {
+              onUnavailableRef.current?.(String(code ?? 'error').slice(0, 40))
+            }
+            // Handled here, so the widget does not also log it as uncaught.
+            return true
           },
         })
       })
@@ -124,12 +140,13 @@ export function Turnstile({ onToken, onUnavailable }: TurnstileProps) {
         // failure and is asserted in the backend suite.
         if (!cancelled) {
           onTokenRef.current(null)
-          onUnavailableRef.current?.()
+          onUnavailableRef.current?.('script')
         }
       })
 
     return () => {
       cancelled = true
+      window.clearTimeout(retryTimer)
       if (widgetId && window.turnstile) window.turnstile.remove(widgetId)
     }
   }, [siteKey])

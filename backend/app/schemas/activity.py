@@ -167,6 +167,9 @@ class ActivityRegistrationIn(BaseModel):
     occupation: str | None = Field(default=None, max_length=120)
     in_community: bool | None = None
     captcha_token: str | None = Field(default=None, max_length=4096)
+    # Cloudflare's error code when its check could not be completed in the
+    # browser at all; the sign-up then rests on the rate limits alone.
+    captcha_error: str | None = Field(default=None, max_length=40)
 
     @field_validator("full_name")
     @classmethod

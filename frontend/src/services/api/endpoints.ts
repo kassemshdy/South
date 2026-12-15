@@ -556,10 +556,16 @@ export const activityApi = {
       in_community?: boolean
     },
     captchaToken: string | null,
+    /** Cloudflare's code when its check failed in the browser even after retrying. */
+    captchaError: string | null = null,
   ) =>
     apiRequest<{ message: string }>(`/api/activities/${encodeURIComponent(slug)}/register`, {
       method: 'POST',
-      body: { ...payload, captcha_token: captchaToken },
+      body: {
+        ...payload,
+        captcha_token: captchaToken,
+        ...(captchaToken === null && captchaError ? { captcha_error: captchaError } : {}),
+      },
     }),
 }
 

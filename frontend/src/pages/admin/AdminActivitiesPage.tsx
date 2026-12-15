@@ -20,6 +20,7 @@ import { Button } from '@/components/ui/Button'
 import { Card, CardBody } from '@/components/ui/Card'
 import { Field } from '@/components/ui/Field'
 import { Input, Textarea } from '@/components/ui/Input'
+import { ShareButton } from '@/components/ui/ShareButton'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { EmptyState, ErrorState } from '@/components/ui/States'
 import { useToast } from '@/components/ui/Toast'
@@ -334,6 +335,15 @@ export function AdminActivitiesPage() {
                       <span className="rounded-full bg-clay-50 px-2.5 py-1 text-xs font-semibold text-clay-700">
                         {t('adminActivity.registrationClosedBadge')}
                       </span>
+                    ) : null}
+                    {!activity.is_archived && activity.image_url ? (
+                      // No Arabic in it, so WhatsApp and Instagram keep it whole.
+                      <ShareButton
+                        title={activity.title}
+                        url={`${window.location.origin}/a/${activity.id.slice(0, 8)}`}
+                        variant="ghost"
+                        label={t('adminActivity.copyShortLink')}
+                      />
                     ) : null}
                     {canEdit ? (
                       <>

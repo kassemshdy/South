@@ -6,6 +6,7 @@ from __future__ import annotations
 import io
 from datetime import UTC, datetime, timedelta
 
+import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
 
@@ -529,3 +530,53 @@ def test_the_form_closes_at_its_limit_and_staff_can_force_it_either_way(
     assert back["registration_override"] is None and back["registration_limit"] is None
     assert back["registration_count"] == 2
     assert _sign_up(client, "limited", "70 111 004").status_code == 201
+
+
+def test_the_short_link_and_the_id_open_the_same_activity(client: TestClient, admin: User) -> None:
+    """An Arabic slug is mangled when pasted into a chat (15 Dec 2026): the
+    first eight characters of the id, or the whole id, open it too."""
+    headers = admin_headers(client)
+    activity = _create(client, headers, slug="short-link")
+    short = activity["id"][:8]
+
+    for key in (short, short.upper(), activity["id"]):
+        found = client.get(f"/api/activities/{key}")
+        assert found.status_code == 200, key
+        assert found.json()["slug"] == "short-link"
+
+    signed = _sign_up(client, short)
+    assert signed.status_code == 201, signed.text
+    assert client.get("/api/activities/0000000z").status_code == 404
+
+    # An archived activity is no more reachable by its code than by its slug.
+    put = client.put(
+        f"/api/admin/activities/{activity['id']}", headers=headers, json={"is_archived": True}
+    )
+    assert put.status_code == 200
+    assert client.get(f"/api/activities/{short}").status_code == 404
+
+
+def test_a_check_that_failed_in_the_browser_lets_the_sign_up_through(
+    client: TestClient, admin: User, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The owners' decision (15 Dec 2026): when Cloudflare's check cannot be
+    completed on the phone, the sign-up rests on the rate limits alone."""
+    from app.core.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "turnstile_secret_key", "secret")
+    headers = admin_headers(client)
+    _create(client, headers, slug="captcha-fallback")
+
+    refused = _sign_up(client, "captcha-fallback")
+    assert refused.status_code == 422
+    assert refused.json()["error"]["code"] == "captcha_required"
+
+    signed = client.post(
+        "/api/activities/captcha-fallback/register",
+        json={
+            "full_name": ar("order.customer"),
+            "phone_number": "70 111 445",
+            "captcha_error": "300030",
+        },
+    )
+    assert signed.status_code == 201, signed.text

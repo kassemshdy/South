@@ -9,12 +9,15 @@ public route, its own address included.
 
 from __future__ import annotations
 
+import logging
+import re
 import uuid
 from datetime import UTC, datetime
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, File, Form, Path, Query, UploadFile, status
-from sqlalchemy import Select, case, func, select
+from sqlalchemy import Select, String, case, func, select
+from sqlalchemy.orm import Session
 
 from app.core.captcha import verify_captcha
 from app.core.dependencies import AdminUser, AppSettings, ClientIp, DbSession
@@ -64,6 +67,37 @@ def _ordered(stmt: Select[tuple[Activity]]) -> Select[tuple[Activity]]:
 
 def _public() -> Select[tuple[Activity]]:
     return select(Activity).where(Activity.is_archived.is_(False), Activity.image_url.is_not(None))
+
+
+logger = logging.getLogger(__name__)
+
+# The short link: the first eight characters of the activity's id
+# (``/a/c84969c1``), or the whole id. An Arabic slug is mangled or cut off when
+# it is pasted into WhatsApp or Instagram (the owners' request, 15 Dec 2026).
+_SHORT_CODE = re.compile(r"^[0-9a-f]{8}$")
+
+
+def find_public_activity(db: Session, key: str) -> Activity | None:
+    """An activity by its slug, its id, or its short code."""
+    activity = db.execute(_public().where(Activity.slug == key)).scalar_one_or_none()
+    if activity is not None:
+        return activity
+    lowered = key.lower()
+    try:
+        return db.execute(_public().where(Activity.id == uuid.UUID(lowered))).scalar_one_or_none()
+    except ValueError:
+        pass
+    if _SHORT_CODE.match(lowered):
+        matches = (
+            db.execute(_public().where(func.cast(Activity.id, String).like(f"{lowered}%")).limit(2))
+            .scalars()
+            .all()
+        )
+        # Two ids sharing eight characters is unlikely; when it happens the
+        # code names neither rather than guessing.
+        if len(matches) == 1:
+            return matches[0]
+    return None
 
 
 def _slug_exists(db: DbSession, slug: str, exclude_id: uuid.UUID | None = None) -> bool:
@@ -136,7 +170,7 @@ def _public_slide(slide: CarouselSlide) -> CarouselSlideOut:
 
 @public_router.get("/activities/{slug}", response_model=ActivityOut)
 def get_activity(slug: Annotated[str, Path(max_length=180)], db: DbSession) -> ActivityOut:
-    activity = db.execute(_public().where(Activity.slug == slug)).scalar_one_or_none()
+    activity = find_public_activity(db, slug)
     if activity is None:
         raise NotFoundError("activity.not_found")
     return _public_out(activity, _registration_count(db, activity.id))
@@ -160,7 +194,7 @@ def register_for_activity(
     same limits as a workshop sign-up: per address, site-wide per day, and
     the captcha when one is configured. Who signed up reaches staff only.
     """
-    activity = db.execute(_public().where(Activity.slug == slug)).scalar_one_or_none()
+    activity = find_public_activity(db, slug)
     if activity is None:
         raise NotFoundError("activity.not_found")
     if not registration_open(activity, _registration_count(db, activity.id), has_ended(activity)):
@@ -194,7 +228,17 @@ def register_for_activity(
         raise ValidationError("activity.occupation_required", code="occupation_required")
     if activity.ask_community and payload.in_community is None:
         raise ValidationError("activity.community_required", code="community_required")
-    verify_captcha(payload.captcha_token, settings, client_ip=client_ip)
+    if payload.captcha_token is None and payload.captcha_error:
+        # The check failed inside the visitor's browser and its retries failed
+        # too (in-app browsers, shared mobile addresses): the sign-up is let
+        # through on the rate limits above alone (the owners' decision, 15 Dec
+        # 2026). Logged with Cloudflare's code so the cause can be read.
+        logger.warning(
+            "Captcha unavailable in browser; activity sign-up let through",
+            extra={"captcha_error": payload.captcha_error},
+        )
+    else:
+        verify_captcha(payload.captcha_token, settings, client_ip=client_ip)
 
     db.add(
         ActivityRegistration(
