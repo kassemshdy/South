@@ -624,3 +624,37 @@ def test_the_same_number_twice_is_one_sign_up(client: TestClient, admin: User) -
         f"/api/admin/activities/{activity['id']}/registrations", headers=headers
     ).json()
     assert len(listed) == 1
+
+
+def test_the_audience_is_totals_with_no_name_or_number(client: TestClient, admin: User) -> None:
+    """For the connector (15 Dec 2026): who signed up, counted, never listed."""
+    headers = admin_headers(client)
+    activity = _create(
+        client, headers, slug="audience", ask_residence=True, ask_community=True
+    )
+    for phone, town, joined in (
+        ("70 111 450", "Tyre", True),
+        ("70 111 451", "Tyre ", False),
+        ("70 111 452", "Nabatieh", False),
+    ):
+        signed = client.post(
+            "/api/activities/audience/register",
+            json={
+                "full_name": ar("order.customer"),
+                "phone_number": phone,
+                "background": "other",
+                "residence": town,
+                "in_community": joined,
+            },
+        )
+        assert signed.status_code == 201, signed.text
+
+    found = client.get(f"/api/admin/activities/{activity['id']}/audience", headers=headers)
+    assert found.status_code == 200, found.text
+    audience = found.json()
+    assert audience["people"] == 3 and audience["repeat_sign_ups"] == 0
+    assert audience["by_residence"] == {"Tyre": 2, "Nabatieh": 1}
+    assert audience["in_community"] == {"yes": 1, "no": 2, "unanswered": 0}
+    assert sum(audience["by_hour_beirut"].values()) == 3
+    assert "70111450" not in found.text and ar("order.customer") not in found.text
+    assert client.get(f"/api/admin/activities/{activity['id']}/audience").status_code == 401

@@ -360,6 +360,34 @@ def build_server(
     def platform_stats() -> dict[str, Any]:
         return api.get("/api/admin/stats")
 
+    @server.tool(
+        description=(
+            "Every activity, training session and consultation on the site, archived "
+            "ones included, with its id, kind, date and how many signed up on the site."
+        ),
+        annotations=READ_ONLY,
+    )
+    def list_activities() -> list[dict[str, Any]]:
+        result: list[dict[str, Any]] = api.get("/api/admin/activities")
+        return result
+
+    @server.tool(
+        description=(
+            "Who signed up for one activity, in totals only: people (one per phone "
+            "number), repeat sign-ups, and counts by background, place of residence, "
+            "job, Janoubona Community membership, day and hour (Beirut time). No "
+            "names or phone numbers -- the API never sends them here. Take the id "
+            "from list_activities."
+        ),
+        annotations=READ_ONLY,
+    )
+    def activity_audience(activity_id: str) -> dict[str, Any]:
+        # A UUID only, so the id cannot steer the request to another path.
+        result: dict[str, Any] = api.get(
+            f"/api/admin/activities/{uuid.UUID(activity_id)}/audience"
+        )
+        return result
+
     if auth_provider is not None:
         _add_consent_route(server, auth_provider)
 
