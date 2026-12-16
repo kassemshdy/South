@@ -132,6 +132,8 @@ Twelve. Read-only unless marked.
 | `list_products` | Public catalogue only — see the gap below |
 | `list_taxonomy` | Categories, locations, talent skills |
 | `platform_stats` | Counts across the directory |
+| `list_activities` | Activities, trainings and consultations, with sign-up counts |
+| `activity_audience` | One activity's sign-ups as totals only (residence, background, job, community, day, hour) -- never a name or phone number |
 
 ### `update_ticket` is one tool on purpose
 

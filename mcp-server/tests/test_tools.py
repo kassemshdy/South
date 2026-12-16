@@ -276,3 +276,30 @@ def test_an_id_cannot_steer_the_tool_to_another_file(stub: StubApi) -> None:
 
     assert content.type == "text" and "UUID" in content.text
     assert stub.paths() == []
+
+
+# --- activities ---------------------------------------------------------------
+
+ACTIVITY_ID = "33333333-3333-3333-3333-333333333333"
+
+
+def test_activities_are_listed_and_their_audience_is_read_as_totals(stub: StubApi) -> None:
+    stub.on("GET", "/api/admin/activities", [{"id": ACTIVITY_ID, "registration_count": 3}])
+    stub.on(
+        "GET",
+        f"/api/admin/activities/{ACTIVITY_ID}/audience",
+        {"people": 3, "by_residence": {"Tyre": 2, "Nabatieh": 1}},
+    )
+
+    assert call(stub, "list_activities")[0]["registration_count"] == 3
+    audience = call(stub, "activity_audience", activity_id=ACTIVITY_ID)
+
+    assert audience["people"] == 3
+    assert stub.paths("GET")[-1] == f"/api/admin/activities/{ACTIVITY_ID}/audience"
+
+
+def test_an_activity_id_that_is_not_a_uuid_makes_no_request(stub: StubApi) -> None:
+    with pytest.raises(Exception) as raised:
+        call(stub, "activity_audience", activity_id="../../users")
+    assert isinstance(raised.value.__cause__, ValueError)
+    assert stub.calls == []
