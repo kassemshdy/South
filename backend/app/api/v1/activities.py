@@ -14,6 +14,7 @@ import re
 import uuid
 from datetime import UTC, datetime
 from typing import Annotated, Literal
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, File, Form, Path, Query, UploadFile, status
 from sqlalchemy import Select, String, case, func, select
@@ -345,6 +346,64 @@ def list_activity_registrations(
         .order_by(ActivityRegistration.created_at.desc())
     ).scalars()
     return [ActivityRegistrationOut.model_validate(row) for row in rows]
+
+
+@admin_router.get("/{activity_id}/audience")
+def activity_audience(activity_id: uuid.UUID, db: DbSession, admin: AdminUser) -> dict[str, object]:
+    """Who signed up, in totals only: no name and no phone number leaves here
+    (15 Dec 2026), so the connector can describe an audience without reading
+    the list itself. One person per phone number; the first sign-up counts."""
+    activity = _get_or_404(db, activity_id)
+    rows = db.execute(
+        select(ActivityRegistration)
+        .where(ActivityRegistration.activity_id == activity_id)
+        .order_by(ActivityRegistration.created_at.asc())
+    ).scalars()
+    people: dict[str, ActivityRegistration] = {}
+    total = 0
+    for row in rows:
+        total += 1
+        people.setdefault(row.phone_number, row)
+
+    def tally(values: list[str | None]) -> dict[str, int]:
+        counts: dict[str, int] = {}
+        for value in values:
+            key = " ".join((value or "").split()) or "(none)"
+            counts[key] = counts.get(key, 0) + 1
+        return dict(sorted(counts.items(), key=lambda item: (-item[1], item[0])))
+
+    beirut = ZoneInfo("Asia/Beirut")
+    unique = list(people.values())
+    return {
+        "activity_id": str(activity.id),
+        "title": activity.title,
+        "kind": activity.kind.value if activity.kind else None,
+        "starts_at": activity.starts_at.isoformat() if activity.starts_at else None,
+        "registration_limit": activity.registration_limit,
+        "sign_ups": total,
+        "people": len(unique),
+        "repeat_sign_ups": total - len(unique),
+        "asked": {
+            "background": activity.ask_background,
+            "residence": activity.ask_residence,
+            "occupation": activity.ask_occupation,
+            "community": activity.ask_community,
+        },
+        "by_background": tally([r.background for r in unique]),
+        "by_residence": tally([r.residence for r in unique]),
+        "by_occupation": tally([r.occupation for r in unique]),
+        "in_community": {
+            "yes": sum(1 for r in unique if r.in_community is True),
+            "no": sum(1 for r in unique if r.in_community is False),
+            "unanswered": sum(1 for r in unique if r.in_community is None),
+        },
+        "by_day_beirut": tally(
+            [r.created_at.astimezone(beirut).date().isoformat() for r in unique]
+        ),
+        "by_hour_beirut": dict(
+            sorted(tally([f"{r.created_at.astimezone(beirut).hour:02d}" for r in unique]).items())
+        ),
+    }
 
 
 @admin_router.post("", response_model=AdminActivityOut, status_code=status.HTTP_201_CREATED)
