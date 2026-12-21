@@ -74,6 +74,13 @@ class Activity(Base, TimestampMixin):
     # A link out to wherever people sign up (a form, a WhatsApp chat), used
     # when ``registration_mode`` is EXTERNAL.
     register_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    # Given only to someone who has signed up, in the answer to the sign-up and
+    # in the calendar event made from it -- never on the public page
+    # (15 Dec 2026): the session's call, and the group it is announced in.
+    meeting_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    group_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    # The form people fill in after the session (a Google Form, say).
+    feedback_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     # The button's text; the catalog's own when empty.
     register_label: Mapped[str | None] = mapped_column(String(60), nullable=True)
     show_calendar: Mapped[bool] = mapped_column(

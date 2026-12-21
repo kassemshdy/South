@@ -559,14 +559,22 @@ export const activityApi = {
     /** Cloudflare's code when its check failed in the browser even after retrying. */
     captchaError: string | null = null,
   ) =>
-    apiRequest<{ message: string }>(`/api/activities/${encodeURIComponent(slug)}/register`, {
-      method: 'POST',
-      body: {
-        ...payload,
-        captcha_token: captchaToken,
-        ...(captchaToken === null && captchaError ? { captcha_error: captchaError } : {}),
+    apiRequest<{
+      message: string
+      meeting_url?: string | null
+      group_url?: string | null
+      feedback_url?: string | null
+    }>(
+      `/api/activities/${encodeURIComponent(slug)}/register`,
+      {
+        method: 'POST',
+        body: {
+          ...payload,
+          captcha_token: captchaToken,
+          ...(captchaToken === null && captchaError ? { captcha_error: captchaError } : {}),
+        },
       },
-    }),
+    ),
 }
 
 export const siteSettingsApi = {

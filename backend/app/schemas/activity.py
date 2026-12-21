@@ -48,6 +48,9 @@ class ActivityIn(BaseModel):
     kind: ActivityKind = ActivityKind.ACTIVITY
     registration_mode: ActivityRegistrationMode = ActivityRegistrationMode.ON_SITE
     register_url: str | None = Field(default=None, max_length=500)
+    meeting_url: str | None = Field(default=None, max_length=500)
+    group_url: str | None = Field(default=None, max_length=500)
+    feedback_url: str | None = Field(default=None, max_length=500)
     register_label: str | None = Field(default=None, max_length=60)
     show_calendar: bool = True
     ask_background: bool = True
@@ -59,6 +62,9 @@ class ActivityIn(BaseModel):
     registration_override: RegistrationOverride | None = None
 
     _register_url = field_validator("register_url")(classmethod(lambda cls, v: _http_url(v)))
+    _private_links = field_validator("meeting_url", "group_url", "feedback_url")(
+        classmethod(lambda cls, v: _http_url(v))
+    )
     _register_label = field_validator("register_label")(classmethod(lambda cls, v: _blank_none(v)))
 
     @model_validator(mode="after")
@@ -88,6 +94,9 @@ class ActivityUpdateIn(BaseModel):
     kind: ActivityKind | None = None
     registration_mode: ActivityRegistrationMode | None = None
     register_url: str | None = Field(default=None, max_length=500)
+    meeting_url: str | None = Field(default=None, max_length=500)
+    group_url: str | None = Field(default=None, max_length=500)
+    feedback_url: str | None = Field(default=None, max_length=500)
     register_label: str | None = Field(default=None, max_length=60)
     show_calendar: bool | None = None
     ask_background: bool | None = None
@@ -103,6 +112,9 @@ class ActivityUpdateIn(BaseModel):
     in_carousel: bool | None = None
 
     _register_url = field_validator("register_url")(classmethod(lambda cls, v: _http_url(v)))
+    _private_links = field_validator("meeting_url", "group_url", "feedback_url")(
+        classmethod(lambda cls, v: _http_url(v))
+    )
     _register_label = field_validator("register_label")(classmethod(lambda cls, v: _blank_none(v)))
 
 
@@ -147,6 +159,10 @@ class ActivityOut(ORMModel):
 
 
 class AdminActivityOut(ActivityOut):
+    # Staff only: a public ActivityOut never carries these.
+    meeting_url: str | None = None
+    group_url: str | None = None
+    feedback_url: str | None = None
     is_archived: bool
     sort_order: int
     created_at: datetime
@@ -188,6 +204,16 @@ class ActivityRegistrationIn(BaseModel):
     @classmethod
     def _normalize(cls, value: str) -> str:
         return normalize_phone(value)
+
+
+class ActivityRegistrationResult(BaseModel):
+    """The answer to a sign-up: the thanks, and the links that only someone
+    who signed up receives."""
+
+    message: str
+    meeting_url: str | None = None
+    group_url: str | None = None
+    feedback_url: str | None = None
 
 
 class ActivityRegistrationOut(ORMModel):

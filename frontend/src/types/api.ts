@@ -1483,6 +1483,10 @@ export interface AdminCarousel {
 }
 
 export interface AdminActivity extends Activity {
+  /** Given only to people who sign up (15 Dec 2026); never on the public page. */
+  meeting_url: string | null
+  group_url: string | null
+  feedback_url: string | null
   is_archived: boolean
   sort_order: number
   created_at: string
@@ -1510,6 +1514,9 @@ export interface ActivityInput {
   kind?: ActivityKind
   registration_mode?: ActivityRegistrationMode
   register_url?: string | null
+  meeting_url?: string | null
+  group_url?: string | null
+  feedback_url?: string | null
   register_label?: string | null
   show_calendar?: boolean
   ask_background?: boolean
