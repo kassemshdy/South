@@ -38,6 +38,7 @@ from app.schemas.activity import (
     ActivityOut,
     ActivityRegistrationIn,
     ActivityRegistrationOut,
+    ActivityRegistrationResult,
     ActivityUpdateIn,
     AdminActivityOut,
     AdminCarouselOut,
@@ -177,9 +178,18 @@ def get_activity(slug: Annotated[str, Path(max_length=180)], db: DbSession) -> A
     return _public_out(activity, _registration_count(db, activity.id))
 
 
+def _registered(activity: Activity) -> ActivityRegistrationResult:
+    return ActivityRegistrationResult(
+        message=translate("activity.registered"),
+        meeting_url=activity.meeting_url,
+        group_url=activity.group_url,
+        feedback_url=activity.feedback_url,
+    )
+
+
 @public_router.post(
     "/activities/{slug}/register",
-    response_model=MessageResponse,
+    response_model=ActivityRegistrationResult,
     status_code=status.HTTP_201_CREATED,
 )
 def register_for_activity(
@@ -188,7 +198,7 @@ def register_for_activity(
     db: DbSession,
     settings: AppSettings,
     client_ip: ClientIp,
-) -> MessageResponse:
+) -> ActivityRegistrationResult:
     """Sign up on the site (the owners' ticket, 4 Nov 2026).
 
     Open only while the activity takes sign-ups here and has not ended. The
@@ -255,7 +265,7 @@ def register_for_activity(
         # The same number twice is the same person pressing again, not a
         # second seat (15 Dec 2026): the first sign-up stands and they read
         # the same answer, so nothing new is stored.
-        return MessageResponse(message=translate("activity.registered"))
+        return _registered(activity)
 
     db.add(
         ActivityRegistration(
@@ -269,7 +279,7 @@ def register_for_activity(
         )
     )
     db.commit()
-    return MessageResponse(message=translate("activity.registered"))
+    return _registered(activity)
 
 
 # --- Administrators --------------------------------------------------------

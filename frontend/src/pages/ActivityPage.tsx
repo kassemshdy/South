@@ -8,6 +8,7 @@ import {
   ExternalLink,
   MapPin,
   Send,
+  Users,
 } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useParams } from 'react-router-dom'
@@ -25,6 +26,7 @@ import {
   downloadIcs,
   googleCalendarHref,
   outlookCalendarHref,
+  type PrivateLinks,
 } from '@/features/activities/calendar'
 import { hasEnded, KIND_KEYS } from '@/features/activities/labels'
 import { useSeo } from '@/hooks/useSeo'
@@ -218,6 +220,44 @@ function SignUpForm({ activity }: { activity: Activity }) {
             <Check className="mx-auto h-10 w-10 text-olive-700" aria-hidden="true" />
             <h2 className="mt-3 text-xl">{t('workshops.sentTitle')}</h2>
             <p className="mt-2 text-ink-500">{register.data.message}</p>
+            {/* Only someone who signed up is given these (15 Dec 2026). */}
+            {register.data.meeting_url || register.data.group_url ? (
+              <div className="mt-5 space-y-3 text-start">
+                {register.data.meeting_url && activity.starts_at ? (
+                  <>
+                    <p className="text-sm text-ink-700">{t('activityRegistration.linksIntro')}</p>
+                    <CalendarMenu
+                      activity={activity}
+                      pageUrl={`${window.location.origin}/activities/${encodeURIComponent(activity.slug)}`}
+                      links={{ meeting: register.data.meeting_url, feedback: register.data.feedback_url }}
+                    />
+                  </>
+                ) : null}
+                {register.data.meeting_url ? (
+                  <a
+                    href={register.data.meeting_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex w-full items-center justify-center gap-2 rounded-xl border border-ink-200 px-4 py-3 font-semibold text-ink-800 hover:bg-sand-50"
+                    dir="auto"
+                  >
+                    <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                    {t('activityRegistration.openMeeting')}
+                  </a>
+                ) : null}
+                {register.data.group_url ? (
+                  <a
+                    href={register.data.group_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-olive-700 px-4 py-3 font-semibold text-white hover:bg-olive-800"
+                  >
+                    <Users className="h-4 w-4" aria-hidden="true" />
+                    {t('activityRegistration.joinGroup')}
+                  </a>
+                ) : null}
+              </div>
+            ) : null}
           </div>
         ) : (
           <form onSubmit={submit} className="space-y-4">
@@ -359,12 +399,20 @@ function SignUpForm({ activity }: { activity: Activity }) {
 }
 
 /** "Add to calendar": Google and Outlook open their own pages; anything else gets an .ics file. */
-function CalendarMenu({ activity, pageUrl }: { activity: Activity; pageUrl: string }) {
+function CalendarMenu({
+  activity,
+  pageUrl,
+  links,
+}: {
+  activity: Activity
+  pageUrl: string
+  links?: PrivateLinks
+}) {
   const { t } = useI18n()
   const [open, setOpen] = useState(false)
   const box = useRef<HTMLDivElement>(null)
-  const google = googleCalendarHref(activity, pageUrl)
-  const outlook = outlookCalendarHref(activity, pageUrl)
+  const google = googleCalendarHref(activity, pageUrl, links)
+  const outlook = outlookCalendarHref(activity, pageUrl, links)
 
   useEffect(() => {
     if (!open) return
@@ -419,7 +467,7 @@ function CalendarMenu({ activity, pageUrl }: { activity: Activity; pageUrl: stri
             type="button"
             className={item}
             onClick={() => {
-              downloadIcs(activity, pageUrl)
+              downloadIcs(activity, pageUrl, links)
               setOpen(false)
             }}
           >
