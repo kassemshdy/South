@@ -181,6 +181,7 @@ function SignUpForm({ activity }: { activity: Activity }) {
   const toast = useToast()
   const [fullName, setFullName] = useState('')
   const [phone, setPhone] = useState('')
+  const [email, setEmail] = useState('')
   const [background, setBackground] = useState<ActivityBackground | null>(null)
   const [residence, setResidence] = useState('')
   const [occupation, setOccupation] = useState('')
@@ -200,6 +201,7 @@ function SignUpForm({ activity }: { activity: Activity }) {
           ...(activity.ask_residence ? { residence } : {}),
           ...(activity.ask_occupation ? { occupation } : {}),
           ...(activity.ask_community && inCommunity !== null ? { in_community: inCommunity } : {}),
+          ...(email.trim() ? { email: email.trim() } : {}),
         },
         captchaToken,
         captchaError,
@@ -288,6 +290,20 @@ function SignUpForm({ activity }: { activity: Activity }) {
                   maxLength={20}
                   value={phone}
                   onChange={(event) => setPhone(event.target.value)}
+                />
+              )}
+            </Field>
+            <Field label={t('activityRegistration.emailLabel')} hint={t('activityRegistration.emailHint')}>
+              {(props) => (
+                <Input
+                  {...props}
+                  type="email"
+                  inputMode="email"
+                  dir="ltr"
+                  autoComplete="email"
+                  maxLength={254}
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
                 />
               )}
             </Field>

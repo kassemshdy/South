@@ -52,7 +52,11 @@ TOKEN_URL = "https://oauth2.googleapis.com/token"
 USERINFO_URL = "https://openidconnect.googleapis.com/v1/userinfo"
 REVOKE_URL = "https://oauth2.googleapis.com/revoke"
 DRIVE_FILES = "https://www.googleapis.com/drive/v3/files"
-SCOPES = "openid email https://www.googleapis.com/auth/drive.file"
+SCOPES = (
+    "openid email https://www.googleapis.com/auth/drive.file"
+    # Only calendars this site creates (21 Dec 2026): ``google_sessions``.
+    " https://www.googleapis.com/auth/calendar.app.created"
+)
 FOLDER_NAME = "Janoubona backup"
 CALLBACK_PATH = "/api/integrations/gdrive/callback"
 
@@ -71,6 +75,9 @@ class Connection:
     email: str
     folder_id: str
     connected_at: str
+    #: What Google granted, space-separated; empty on a connection made before
+    #: the calendar was asked for (21 Dec 2026), which reads as "connect again".
+    scopes: str = ""
 
 
 def available(settings: Settings) -> bool:
@@ -163,6 +170,7 @@ def finish(db: Session, settings: Settings, code: str, client: httpx.Client) -> 
         email=email,
         folder_id=folder_id,
         connected_at=datetime.now(UTC).isoformat(),
+        scopes=str(body.get("scope") or ""),
     )
     sealed = _fernet(settings).encrypt(json.dumps(asdict(connection)).encode())
     _put(db, CONNECTION_KEY, sealed.decode())

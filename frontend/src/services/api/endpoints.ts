@@ -554,6 +554,7 @@ export const activityApi = {
       residence?: string
       occupation?: string
       in_community?: boolean
+      email?: string
     },
     captchaToken: string | null,
     /** Cloudflare's code when its check failed in the browser even after retrying. */

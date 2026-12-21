@@ -1487,6 +1487,10 @@ export interface AdminActivity extends Activity {
   meeting_url: string | null
   group_url: string | null
   feedback_url: string | null
+  /** Made in the connected Google account: event with Meet, and a feedback-form copy. */
+  google_sync: boolean
+  google_event_id: string | null
+  google_sync_error: string | null
   is_archived: boolean
   sort_order: number
   created_at: string
@@ -1517,6 +1521,7 @@ export interface ActivityInput {
   meeting_url?: string | null
   group_url?: string | null
   feedback_url?: string | null
+  google_sync?: boolean
   register_label?: string | null
   show_calendar?: boolean
   ask_background?: boolean
@@ -1584,6 +1589,7 @@ export type ActivityBackground = (typeof ACTIVITY_BACKGROUNDS)[number]
 
 /** A sign-up taken on an activity's page; staff only. */
 export interface ActivityRegistration {
+  email: string | null
   id: string
   full_name: string
   phone_number: string
@@ -1873,6 +1879,9 @@ export interface StrayPin {
 
 /** The Google Drive copy's card at /admin/site-settings. */
 export interface GdriveStatus {
+  /** The connection includes the calendar (21 Dec 2026); false on an older Drive-only one. */
+  can_schedule?: boolean
+  form_template_url?: string | null
   available: boolean
   service_account: boolean
   connected: boolean
