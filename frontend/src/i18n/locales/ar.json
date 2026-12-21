@@ -2697,5 +2697,12 @@
   "activityRegistration.linksIntro": "احفظ الموعد في تقويمك، ومعه رابط الجلسة:",
   "activityRegistration.openMeeting": "رابط الجلسة",
   "activityRegistration.joinGroup": "انضمّ إلى مجموعة واتساب",
-  "adminActivity.feedbackUrlLabel": "رابط نموذج التقييم (مثل Google Forms)"
+  "adminActivity.feedbackUrlLabel": "رابط نموذج التقييم (مثل Google Forms)",
+  "gdrive.calendarReady": "التقويم ونماذج التقييم مفعّلة: الجلسات تُنشأ تلقائيًا مع رابط Meet.",
+  "gdrive.calendarReconnect": "لإنشاء الجلسات تلقائيًا في Google Calendar مع رابط Meet، اربط الحساب من جديد.",
+  "gdrive.editFormTemplate": "تعديل قالب نموذج التقييم",
+  "adminActivity.googleSyncLabel": "أنشئ الموعد تلقائيًا في Google Calendar مع رابط Meet ونموذج التقييم",
+  "adminActivity.googleSyncFailed": "تعذّر الإنشاء في Google: {reason}",
+  "activityRegistration.emailLabel": "البريد الإلكتروني (اختياري)",
+  "activityRegistration.emailHint": "لنرسل إليك دعوة الجلسة ورابطها إلى تقويمك."
 }

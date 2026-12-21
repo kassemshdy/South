@@ -20,7 +20,7 @@ from app.core.i18n import translate
 from app.models.enums import StaffRole, UserRole
 from app.models.user import User
 from app.schemas.common import MessageResponse
-from app.services import drive_replica, gdrive_oauth
+from app.services import drive_replica, gdrive_oauth, google_sessions
 from app.storage.factory import get_storage
 
 logger = logging.getLogger("app.api.gdrive")
@@ -47,6 +47,11 @@ class GdriveStatusOut(BaseModel):
     folder_url: str | None = None
     connected_at: str | None = None
     last_run: LastRunOut | None = None
+    #: The connection includes the calendar (21 Dec 2026); False on an older
+    #: Drive-only one, which a manager fixes by connecting again.
+    can_schedule: bool = False
+    #: The feedback-form template in Google Forms, once it exists.
+    form_template_url: str | None = None
 
 
 class ConnectOut(BaseModel):
@@ -66,6 +71,10 @@ def _status(db: DbSession, settings: AppSettings) -> GdriveStatusOut:
         ),
         connected_at=connection.connected_at if connection else None,
         last_run=LastRunOut(**last) if last else None,
+        can_schedule=(
+            google_sessions.CALENDAR_SCOPE in google_sessions.connection_scopes(connection)
+        ),
+        form_template_url=google_sessions.template_edit_url(db),
     )
 
 

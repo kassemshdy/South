@@ -2697,5 +2697,12 @@
   "activityRegistration.linksIntro": "Save the date in your calendar, with the session link:",
   "activityRegistration.openMeeting": "Session link",
   "activityRegistration.joinGroup": "Join the WhatsApp group",
-  "adminActivity.feedbackUrlLabel": "Feedback form link (e.g. Google Forms)"
+  "adminActivity.feedbackUrlLabel": "Feedback form link (e.g. Google Forms)",
+  "gdrive.calendarReady": "Calendar and feedback forms are on: sessions are created automatically with a Meet link.",
+  "gdrive.calendarReconnect": "To create sessions in Google Calendar with a Meet link automatically, connect the account again.",
+  "gdrive.editFormTemplate": "Edit the feedback-form template",
+  "adminActivity.googleSyncLabel": "Create the event in Google Calendar automatically, with a Meet link and feedback form",
+  "adminActivity.googleSyncFailed": "Could not create it in Google: {reason}",
+  "activityRegistration.emailLabel": "Email (optional)",
+  "activityRegistration.emailHint": "So we can send the session invitation and link to your calendar."
 }

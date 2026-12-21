@@ -81,6 +81,16 @@ class Activity(Base, TimestampMixin):
     group_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     # The form people fill in after the session (a Google Form, say).
     feedback_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    # Made in the connected Google account (21 Dec 2026): staff tick it, and
+    # saving the activity with a date creates or updates the calendar event
+    # (with its Meet link) and a copy of the feedback-form template.
+    google_sync: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
+    google_event_id: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    google_form_id: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    # Why the last attempt failed, shown to staff; cleared when one works.
+    google_sync_error: Mapped[str | None] = mapped_column(String(300), nullable=True)
     # The button's text; the catalog's own when empty.
     register_label: Mapped[str | None] = mapped_column(String(60), nullable=True)
     show_calendar: Mapped[bool] = mapped_column(
@@ -156,6 +166,9 @@ class ActivityRegistration(Base, TimestampMixin):
     occupation: Mapped[str | None] = mapped_column(String(120), nullable=True)
     # The yes/no answer about the community group, when the activity asks it.
     in_community: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    # Optional (21 Dec 2026): given, the person is added to the Google event
+    # and Google emails them the invitation with the Meet link.
+    email: Mapped[str | None] = mapped_column(String(254), nullable=True)
 
     activity: Mapped[Activity] = relationship()
 
