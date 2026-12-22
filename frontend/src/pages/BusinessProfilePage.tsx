@@ -38,6 +38,7 @@ import { publicBusinessApi } from '@/services/api/endpoints'
 import { queryKeys } from '@/services/api/queryKeys'
 import { useSeo } from '@/hooks/useSeo'
 import { trackListingView } from '@/services/analytics'
+import { DeliveryInfo } from '@/features/delivery/DeliveryInfo'
 import { useI18n, useT } from '@/i18n'
 import type { SocialPlatform } from '@/types/api'
 import { formatDate, formatPrice, PLATFORM_KEYS, telHref, whatsappHref } from '@/utils/format'
@@ -252,6 +253,8 @@ export function BusinessProfilePage() {
             </Button>
           ) : null}
         </div>
+
+        <DeliveryInfo terms={data} className="mt-4" />
 
         <div className="mt-8 grid gap-8 lg:grid-cols-3">
           <div className="space-y-8 lg:col-span-2">

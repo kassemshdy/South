@@ -17,6 +17,7 @@ from app.models.enums import (
     SocialPlatform,
 )
 from app.schemas.common import ORMModel
+from app.schemas.delivery import DeliveryFields, DeliveryOut
 from app.schemas.item import BusinessItemOut
 from app.schemas.taxonomy import CategoryOut, LocationOut
 from app.schemas.testimonial import TestimonialOut
@@ -96,7 +97,7 @@ class BusinessSummaryOut(ORMModel):
         return thumbnail_url(self.cover_url)
 
 
-class BusinessDetailOut(BusinessSummaryOut):
+class BusinessDetailOut(DeliveryOut, BusinessSummaryOut):
     description: str | None = None
     # Producer detail — published, unlike the owner's own identity, which
     # belongs to the account and never reaches a public payload.
@@ -208,7 +209,7 @@ class BusinessCreateIn(BaseModel):
         return self
 
 
-class BusinessUpdateIn(BaseModel):
+class BusinessUpdateIn(DeliveryFields):
     """Every field optional: the wizard saves one step at a time."""
 
     name: str | None = Field(default=None, min_length=2, max_length=160)

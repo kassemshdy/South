@@ -14,12 +14,13 @@ from pydantic import Field, computed_field
 
 from app.models.enums import Currency, GoodsOrigin
 from app.schemas.common import ORMModel
+from app.schemas.delivery import DeliveryOut
 from app.schemas.item import ItemImageOut
 from app.schemas.taxonomy import CategoryOut, LocationOut
 from app.services.images import thumbnail_url
 
 
-class ProductBusinessRef(ORMModel):
+class ProductBusinessRef(DeliveryOut):
     """Just enough of the parent business for a product card/page to link back."""
 
     # Public already (every shop card carries it); staff need it to edit the

@@ -459,5 +459,6 @@
   "gforms.q4.o5": "Needs improvement.",
   "gforms.q5.title": "What topic or skill would you like future sessions to cover?",
   "gforms.closing": "Thank you for taking part. We hope this session gave you knowledge and ideas to grow your work and face challenges with confidence.\nVisit Janoubona at Janoubona.net\nTogether towards a more cooperative community, growing skills and wider opportunities for all.",
-  "activity.email_invalid": "Enter a valid email address, or leave it empty."
+  "activity.email_invalid": "Enter a valid email address, or leave it empty.",
+  "business.delivery_currency_required": "Choose the currency of the delivery charge."
 }

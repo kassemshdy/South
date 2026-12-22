@@ -20,6 +20,7 @@ import { Skeleton } from '@/components/ui/Skeleton'
 import { ErrorState } from '@/components/ui/States'
 import { useSeo } from '@/hooks/useSeo'
 import { trackListingView } from '@/services/analytics'
+import { DeliveryInfo } from '@/features/delivery/DeliveryInfo'
 import { useT } from '@/i18n'
 import { publicBusinessApi, publicItemApi } from '@/services/api/endpoints'
 import { queryKeys } from '@/services/api/queryKeys'
@@ -197,6 +198,8 @@ export function ProductProfilePage() {
                   <DisplacedBadge place={data.business.displaced_from} className="mt-1" />
                 </div>
               </div>
+
+              <DeliveryInfo terms={data.business} />
 
               <Button asChild variant="outline" block>
                 <Link to={businessUrl}>{t('products.viewBusinessCta')}</Link>
