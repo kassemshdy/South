@@ -28,6 +28,7 @@ from app.models.enums import BusinessStatus, ImageKind
 from app.repositories.business import AdminSort, BusinessRepository
 from app.schemas.business import BusinessUpdateIn
 from app.schemas.common import MessageResponse, PaginatedResponse
+from app.schemas.delivery import DeliveryIn
 from app.schemas.growth_report import ShopViewsOut
 from app.schemas.moderation import (
     AdminBusinessOut,
@@ -456,6 +457,19 @@ def set_place(
             latitude=payload.latitude,
             longitude=payload.longitude,
         ),
+    )
+    return admin_business(_load(db, business_id))
+
+
+@router.post("/businesses/{business_id}/delivery", response_model=AdminBusinessOut)
+def set_delivery(
+    business_id: uuid.UUID, payload: DeliveryIn, db: DbSession, admin: AdminUser
+) -> AdminBusinessOut:
+    """A shop's delivery terms, as staff set them (22 Dec 2026); the owner
+    edits the same fields from their dashboard."""
+    BusinessService(db).update(
+        _load(db, business_id),
+        BusinessUpdateIn(**payload.model_dump(exclude_unset=True)),
     )
     return admin_business(_load(db, business_id))
 

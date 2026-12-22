@@ -5,6 +5,7 @@
  * paths and payload shapes are defined once.
  */
 
+import type { DeliveryPayload } from '@/features/delivery/DeliveryForm'
 import { apiDownload, apiRequest } from '@/services/api/client'
 import type {
   GdriveStatus,
@@ -172,6 +173,13 @@ export interface BusinessPayload {
   longitude?: number | null
   maps_url?: string | null
   social_links?: { platform: SocialPlatform; url: string }[]
+  delivery_available?: boolean | null
+  delivery_fee?: string | null
+  delivery_currency?: Currency | null
+  delivery_free_over?: string | null
+  delivery_areas?: string | null
+  delivery_time?: string | null
+  pickup_available?: boolean
 }
 
 export interface ItemPayload {
@@ -1142,6 +1150,11 @@ export const adminApi = {
     apiRequest<AdminBusiness>(`/api/admin/businesses/${businessId}/category`, {
       method: 'POST',
       body: { category_id, custom_category_text },
+    }),
+  setBusinessDelivery: (businessId: string, terms: DeliveryPayload) =>
+    apiRequest<AdminBusiness>(`/api/admin/businesses/${businessId}/delivery`, {
+      method: 'POST',
+      body: terms,
     }),
   setBusinessPlace: (businessId: string, place: AdminPlace) =>
     apiRequest<AdminBusiness>(`/api/admin/businesses/${businessId}/place`, {

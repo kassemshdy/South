@@ -32,6 +32,7 @@ from app.schemas.business import (
     SocialLinkOut,
 )
 from app.schemas.common import PageMeta, PaginatedResponse
+from app.schemas.delivery import DeliveryOut
 from app.schemas.feedback import (
     FeedbackAttachmentOut,
     FeedbackCommentOut,
@@ -147,6 +148,11 @@ def business_summary(business: Business) -> BusinessSummaryOut:
     )
 
 
+def _delivery(business: Business) -> dict[str, Any]:
+    """The shop's delivery terms, public by design (22 Dec 2026)."""
+    return DeliveryOut.model_validate(business).model_dump()
+
+
 def business_detail(
     business: Business, testimonials: Sequence[Testimonial] | None = None
 ) -> BusinessDetailOut:
@@ -181,6 +187,7 @@ def business_detail(
         items=[item_out(item) for item in sorted(business.items, key=lambda i: i.sort_order)],
         approved_at=business.approved_at,
         online_store_url=online_store_url(business),
+        **_delivery(business),
     )
 
 
@@ -284,6 +291,7 @@ def _product_business_ref(business: Business) -> ProductBusinessRef:
         category=category_out(business.category),
         location=location_out(business.location),
         displaced_from=business.owner.published_displacement,
+        **_delivery(business),
     )
 
 

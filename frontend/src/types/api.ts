@@ -294,7 +294,18 @@ export interface BusinessSummary {
   created_at: string
 }
 
-export interface BusinessDetail extends BusinessSummary {
+/** A shop's delivery terms (22 Dec 2026); public. Null: the shop said nothing. */
+export interface DeliveryTerms {
+  delivery_available?: boolean | null
+  delivery_fee?: string | null
+  delivery_currency?: Currency | null
+  delivery_free_over?: string | null
+  delivery_areas?: string | null
+  delivery_time?: string | null
+  pickup_available?: boolean
+}
+
+export interface BusinessDetail extends BusinessSummary, DeliveryTerms {
   description: string | null
   /** Producer detail — published, unlike the owner's own identity. */
   institution_name: string | null
@@ -1023,7 +1034,7 @@ export interface TalentQuery {
 }
 
 /** Just enough of the parent business for a product card/page to link back. */
-export interface ProductBusinessRef {
+export interface ProductBusinessRef extends DeliveryTerms {
   id: string
   name: string
   slug: string

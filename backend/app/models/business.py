@@ -151,6 +151,20 @@ class Business(Base, TimestampMixin):
     rejection_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
     submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Delivery terms, set by the owner or staff and shown publicly (the
+    # owners' request, 22 Dec 2026). ``delivery_available`` None means "not
+    # said"; the charge and the free-above threshold share one currency.
+    delivery_available: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    delivery_fee: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
+    delivery_currency: Mapped[Currency | None] = mapped_column(
+        pg_enum(Currency, "currency"), nullable=True
+    )
+    delivery_free_over: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
+    delivery_areas: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    delivery_time: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    pickup_available: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
     approved_by: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
