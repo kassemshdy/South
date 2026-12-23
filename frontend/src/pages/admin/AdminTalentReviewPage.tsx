@@ -132,6 +132,12 @@ export function AdminTalentReviewPage() {
     onError: onDownloadError,
   })
 
+  const cvVisibility = useMutation({
+    mutationFn: (cv_public: boolean) => adminApi.setTalentCvVisibility(id, cv_public),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: queryKeys.adminTalent(id) }),
+    onError: (error) =>
+      toast.error(t('edit.saveFailed'), error instanceof ApiError ? error.message : undefined),
+  })
   const downloadCv = useMutation({
     mutationFn: () => adminApi.downloadCvDocument(talent.data?.owner_id ?? ''),
     onSuccess: saveBlob,
@@ -501,16 +507,32 @@ export function AdminTalentReviewPage() {
               )}
 
               {canDocuments && data.owner_has_cv_document ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  loading={downloadCv.isPending}
-                  onClick={() => downloadCv.mutate()}
-                >
-                  <Download className="h-4 w-4" aria-hidden="true" />
-                  {t('admin.downloadCv')}
-                </Button>
+                <>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    loading={downloadCv.isPending}
+                    onClick={() => downloadCv.mutate()}
+                  >
+                    <Download className="h-4 w-4" aria-hidden="true" />
+                    {t('admin.downloadCv')}
+                  </Button>
+                  {/* On the holder's word: shows or hides it on the public
+                      page (23 Dec 2026). */}
+                  {canModerate ? (
+                    <label className="flex items-center gap-2 text-sm text-ink-700">
+                      <input
+                        type="checkbox"
+                        className="h-4 w-4 accent-brand-600"
+                        checked={own.cv_public !== false}
+                        disabled={cvVisibility.isPending}
+                        onChange={(event) => cvVisibility.mutate(event.target.checked)}
+                      />
+                      {t('adminCandidate.cvPublic')}
+                    </label>
+                  ) : null}
+                </>
               ) : (
                 <p className="text-sm text-ink-500">{t('admin.noCv')}</p>
               )}

@@ -25,6 +25,7 @@ from app.schemas.moderation import AdminTalentOut, PlaceChangeIn, RejectIn, Susp
 from app.schemas.talent import (
     ConvertedOut,
     ConvertToBusinessIn,
+    CvVisibilityIn,
     EmployerRequestOut,
     EmployerRequestStatusIn,
     TalentSkillChangeIn,
@@ -139,6 +140,16 @@ def set_skill(
         _load(db, profile_id),
         TalentUpdateIn(skill_id=payload.skill_id, custom_skill_text=payload.custom_skill_text),
     )
+    return admin_talent(_load(db, profile_id))
+
+
+@router.post("/talent/{profile_id}/cv-visibility", response_model=AdminTalentOut)
+def set_cv_visibility(
+    profile_id: uuid.UUID, payload: CvVisibilityIn, db: DbSession, admin: AdminUser
+) -> AdminTalentOut:
+    """Show or hide a profile's CV on its public page (23 Dec 2026), for a
+    holder who asked staff to. Through the owner's own update path."""
+    TalentService(db).update(_load(db, profile_id), TalentUpdateIn(cv_public=payload.cv_public))
     return admin_talent(_load(db, profile_id))
 
 
