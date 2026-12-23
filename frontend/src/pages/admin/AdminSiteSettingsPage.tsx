@@ -176,6 +176,7 @@ export function AdminSiteSettingsPage() {
       <SmsSignupSettings />
 
       <CredentialsMessage />
+      <RejectionMessage />
 
       <JobLinksEditor />
 
@@ -192,23 +193,65 @@ export function AdminSiteSettingsPage() {
  * from. Admin-only on the server, since a group link may be private.
  */
 function CredentialsMessage() {
+  return (
+    <TemplateMessage
+      queryKey={queryKeys.adminCredentialsMessage}
+      load={adminApi.credentialsMessage}
+      store={adminApi.setCredentialsMessage}
+      fallbackKey="credentials.whatsappMessage"
+      headingKey="admin.credentialsMessageHeading"
+      hintKey="admin.credentialsMessageHint"
+    />
+  )
+}
+
+/** The owners' wording for a rejection (23 Dec 2026); {reason} is replaced
+ * with the reviewer's notes when it is sent. */
+function RejectionMessage() {
+  return (
+    <TemplateMessage
+      queryKey={queryKeys.adminRejectionMessage}
+      load={adminApi.rejectionMessage}
+      store={adminApi.setRejectionMessage}
+      fallbackKey="decision.rejectionMessage"
+      headingKey="admin.rejectionMessageHeading"
+      hintKey="admin.rejectionMessageHint"
+    />
+  )
+}
+
+function TemplateMessage({
+  queryKey,
+  load,
+  store,
+  fallbackKey,
+  headingKey,
+  hintKey,
+}: {
+  queryKey: readonly string[]
+  load: () => Promise<{ message: string | null }>
+  store: (message: string | null) => Promise<{ message: string | null }>
+  fallbackKey: TranslationKey
+  headingKey: TranslationKey
+  hintKey: TranslationKey
+}) {
   const t = useT()
   const toast = useToast()
   const queryClient = useQueryClient()
   const saved = useQuery({
-    queryKey: queryKeys.adminCredentialsMessage,
-    queryFn: adminApi.credentialsMessage,
+    queryKey,
+    queryFn: load,
   })
-  const fallback = t('credentials.whatsappMessage')
+  const fallback = t(fallbackKey)
   const [text, setText] = useState('')
   useEffect(() => {
     if (saved.data) setText(saved.data.message ?? fallback)
   }, [saved.data, fallback])
 
   const save = useMutation({
-    mutationFn: (message: string | null) => adminApi.setCredentialsMessage(message),
+    mutationFn: store,
     onSuccess: (result) => {
-      queryClient.setQueryData(queryKeys.adminCredentialsMessage, result)
+      queryClient.setQueryData(queryKey, result)
       toast.success(t('wizard.saved'))
     },
     onError: (error) =>
@@ -218,8 +261,8 @@ function CredentialsMessage() {
   return (
     <Card>
       <CardBody className="space-y-3">
-        <h2 className="text-xl font-bold">{t('admin.credentialsMessageHeading')}</h2>
-        <p className="text-sm text-ink-500">{t('admin.credentialsMessageHint')}</p>
+        <h2 className="text-xl font-bold">{t(headingKey)}</h2>
+        <p className="text-sm text-ink-500">{t(hintKey)}</p>
         {saved.isLoading ? (
           <Skeleton className="h-40 w-full" />
         ) : saved.isError ? (
@@ -227,7 +270,7 @@ function CredentialsMessage() {
         ) : (
           <>
             <Textarea
-              aria-label={t('admin.credentialsMessageHeading')}
+              aria-label={t(headingKey)}
               dir="auto"
               rows={8}
               maxLength={2000}

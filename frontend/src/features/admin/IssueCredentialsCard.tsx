@@ -18,21 +18,30 @@
  * Deliberately not automatic on approval: approving a listing and handing
  * somebody a credential are two decisions, and an administrator reviewing a
  * queue of twenty should make the second one on purpose.
+ *
+ * Once the decision is made, the card speaks it (the owners' tickets, 6 and
+ * 23 Dec 2026). On an approved listing one press creates the password, when
+ * the account has none, and opens WhatsApp with the acceptance message; an
+ * account that already has one is not touched, since a new password would
+ * sign its owner out. On a rejected listing it opens WhatsApp with the
+ * owners' rejection wording, the reviewer's notes in place of {reason}.
+ * Either message is shown in a box first and can be changed before sending.
  */
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, Copy, KeyRound, MessageCircle } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { Button } from '@/components/ui/Button'
 import { Card, CardBody } from '@/components/ui/Card'
+import { Textarea } from '@/components/ui/Input'
 import { useToast } from '@/components/ui/Toast'
 import { useStaffCan } from '@/features/admin/staffAccess'
 import { useT } from '@/i18n'
 import { ApiError } from '@/services/api/client'
 import { adminApi } from '@/services/api/endpoints'
 import { queryKeys } from '@/services/api/queryKeys'
-import type { IssuedPassword } from '@/types/api'
+import type { BusinessStatus, IssuedPassword } from '@/types/api'
 import { whatsappHref } from '@/utils/format'
 
 interface IssueCredentialsCardProps {
@@ -41,6 +50,15 @@ interface IssueCredentialsCardProps {
   phoneNumber: string | null
   /** True for an administrator's own account, which the API refuses. */
   isAdmin?: boolean
+  /** The listing's decision: an approved or rejected one is told it here. */
+  status?: BusinessStatus
+  /** The reviewer's notes, sent in a rejection message. */
+  rejectionReason?: string | null
+}
+
+/** The owners' rejection wording with the reviewer's notes in it. */
+export function fillRejectionMessage(template: string, reason: string): string {
+  return template.replace(/\{reason\}/g, reason)
 }
 
 const storageKey = (userId: string) => `south.issuedPassword.${userId}`
@@ -90,11 +108,74 @@ export function fillCredentialsMessage(
     .replace(/\{(phone|url)\}/g, (_match, name: keyof typeof values) => values[name])
 }
 
-export function IssueCredentialsCard({
+export function IssueCredentialsCard(props: IssueCredentialsCardProps) {
+  if (props.status === 'REJECTED') return <RejectionMessageCard {...props} />
+  return <CredentialsCard {...props} />
+}
+
+function RejectionMessageCard({ phoneNumber, isAdmin = false, rejectionReason }: IssueCredentialsCardProps) {
+  const t = useT()
+  const allowed = useStaffCan('credentials')
+  const template = useQuery({
+    queryKey: queryKeys.adminRejectionMessage,
+    queryFn: adminApi.rejectionMessage,
+    enabled: allowed && !isAdmin,
+  })
+  const filled = template.isSuccess
+    ? fillRejectionMessage(template.data.message ?? t('decision.rejectionMessage'), rejectionReason ?? '')
+    : ''
+  const [text, setText] = useState('')
+  useEffect(() => setText(filled), [filled])
+
+  if (isAdmin || !allowed) return null
+  const href = phoneNumber && text.trim() ? whatsappHref(phoneNumber, text) : null
+
+  return (
+    <Card>
+      <CardBody className="space-y-4 p-5">
+        <div className="flex items-center gap-2">
+          <MessageCircle className="h-5 w-5 text-clay-700" aria-hidden="true" />
+          <h2 className="font-bold">{t('decision.rejectedHeading')}</h2>
+        </div>
+        {phoneNumber === null ? (
+          <p className="text-sm text-ink-500">{t('credentials.noPhone')}</p>
+        ) : (
+          <>
+            <label className="block text-sm text-ink-500" htmlFor="rejection-message">
+              {t('decision.messageLabel')}
+            </label>
+            <Textarea
+              id="rejection-message"
+              dir="auto"
+              rows={6}
+              value={text}
+              onChange={(event) => setText(event.target.value)}
+            />
+            {href ? (
+              <a
+                href={href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 rounded-xl bg-olive-600 px-4 py-2.5 font-semibold text-white hover:bg-olive-700"
+              >
+                <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                {t('decision.tellRejected')}
+              </a>
+            ) : null}
+          </>
+        )}
+      </CardBody>
+    </Card>
+  )
+}
+
+function CredentialsCard({
   userId,
   phoneNumber,
   isAdmin = false,
+  status,
 }: IssueCredentialsCardProps) {
+  const accepting = status === 'APPROVED'
   const t = useT()
   const toast = useToast()
   const queryClient = useQueryClient()
@@ -105,6 +186,11 @@ export function IssueCredentialsCard({
   // steps: open the warning, then confirm inside it. A browser confirm box
   // was one click to wave through (the owners' ticket, 29 Oct 2026).
   const [confirming, setConfirming] = useState(false)
+  // The acceptance message as the administrator edits it before sending.
+  const [text, setText] = useState('')
+  // A tab opened on the press itself, so the browser lets it through, and
+  // pointed at WhatsApp once the password exists.
+  const pendingTab = useRef<Window | null>(null)
 
   const template = useQuery({
     queryKey: queryKeys.adminCredentialsMessage,
@@ -132,14 +218,21 @@ export function IssueCredentialsCard({
       setConfirming(false)
       setIssued(result)
       remember(userId, result)
+      if (pendingTab.current) {
+        pendingTab.current.location.href = whatsappHref(
+          result.phone_number,
+          fillMessage({ phone: localPhone(result.phone_number), url: window.location.origin }),
+        ) ?? ''
+        pendingTab.current = null
+      }
       setCopied(null)
       void queryClient.invalidateQueries({ queryKey: queryKeys.adminCredentials(userId) })
     },
-    onError: (error) =>
-      toast.error(
-        t('credentials.failed'),
-        error instanceof ApiError ? error.message : undefined,
-      ),
+    onError: (error) => {
+      pendingTab.current?.close()
+      pendingTab.current = null
+      toast.error(t('credentials.failed'), error instanceof ApiError ? error.message : undefined)
+    },
   })
 
   if (isAdmin || !allowed) return null
@@ -169,15 +262,24 @@ export function IssueCredentialsCard({
 
   // The administrator's own wording when one is set (site settings), else
   // the site's; filled here, so the password never goes to the server.
-  const values = issued
-    ? { phone: localPhone(issued.phone_number), url: window.location.origin }
-    : null
-  const message = values
-    ? template.data?.message
+  function fillMessage(values: { phone: string; url: string }) {
+    return template.data?.message
       ? fillCredentialsMessage(template.data.message, values)
       : t('credentials.whatsappMessage', values)
-    : ''
-  const href = issued ? whatsappHref(issued.phone_number, message) : null
+  }
+  const loginPhone = issued?.phone_number ?? phoneNumber
+  const values = loginPhone ? { phone: localPhone(loginPhone), url: window.location.origin } : null
+  const filled = values && (issued || accepting) ? fillMessage(values) : ''
+  useEffect(() => setText(filled), [filled])
+  const message = text || filled
+  const href = loginPhone && message ? whatsappHref(loginPhone, message) : null
+
+  // One press on an approved listing: a password when there is none, and
+  // WhatsApp opened with the message.
+  const tellAccepted = () => {
+    pendingTab.current = window.open('', '_blank')
+    issue.mutate()
+  }
   // The password alone, so a long-press copies exactly it.
   const passwordHref = issued ? whatsappHref(issued.phone_number, issued.password) : null
 
@@ -206,7 +308,36 @@ export function IssueCredentialsCard({
         ) : issued === null ? (
           <>
             <p className="text-sm text-ink-500">{t('credentials.explainer')}</p>
-            {hasPassword ? (
+            {hasPassword && accepting ? (
+              <>
+                <p className="text-sm text-clay-700">{t('credentials.hasPassword')}</p>
+                <MessageBox value={text} onChange={setText} />
+                {href ? (
+                  <a
+                    href={href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 rounded-xl bg-olive-600 px-4 py-2.5 font-semibold text-white hover:bg-olive-700"
+                  >
+                    <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                    {t('decision.tellAccepted')}
+                  </a>
+                ) : null}
+                {replaceWarning ?? (
+                  <Button variant="ghost" onClick={issueNew}>
+                    {t('credentials.reissue')}
+                  </Button>
+                )}
+              </>
+            ) : accepting ? (
+              <>
+                <MessageBox value={text} onChange={setText} />
+                <Button onClick={tellAccepted} loading={issue.isPending}>
+                  <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                  {t('decision.tellAccepted')}
+                </Button>
+              </>
+            ) : hasPassword ? (
               <>
                 <p className="text-sm text-clay-700">{t('credentials.hasPassword')}</p>
                 {replaceWarning ?? (
@@ -245,6 +376,7 @@ export function IssueCredentialsCard({
               </div>
             </dl>
 
+            <MessageBox value={text} onChange={setText} />
             <p className="text-sm text-ink-500">{t('credentials.twoMessagesHint')}</p>
             <div className="flex flex-wrap gap-3">
               {href ? (
@@ -298,5 +430,23 @@ export function IssueCredentialsCard({
         )}
       </CardBody>
     </Card>
+  )
+}
+
+function MessageBox({ value, onChange }: { value: string; onChange: (text: string) => void }) {
+  const t = useT()
+  return (
+    <div className="space-y-1.5">
+      <label className="block text-sm text-ink-500" htmlFor="decision-message">
+        {t('decision.messageLabel')}
+      </label>
+      <Textarea
+        id="decision-message"
+        dir="auto"
+        rows={6}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      />
+    </div>
   )
 }

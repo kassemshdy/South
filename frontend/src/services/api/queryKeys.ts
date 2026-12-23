@@ -113,6 +113,7 @@ export const queryKeys = {
   adminGrowthProgramme: ['admin', 'growth-programme'] as const,
   adminGrowthProgrammeOf: (businessId: string) => ['admin', 'growth-programme', businessId] as const,
   adminCredentialsMessage: ['admin', 'credentials-message'] as const,
+  adminRejectionMessage: ['admin', 'rejection-message'] as const,
   adminDiscardedApplications: (includeDismissed: boolean) =>
     ['admin', 'discarded-applications', includeDismissed] as const,
   adminPartners: (solved: boolean) => ['admin', 'partners', solved] as const,
