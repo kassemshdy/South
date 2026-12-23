@@ -367,10 +367,10 @@ def _skill_tags(profile: TalentProfile) -> list[str]:
 
 
 def _cv_offered(profile: TalentProfile) -> bool:
-    """A job seeker's CV the public page may offer for download."""
+    """A CV the public page may offer for download: a job seeker's or, since
+    23 Dec 2026, a service provider's, only with ``cv_public`` on."""
     return bool(
-        profile.kind is TalentKind.JOB_SEEKER
-        and profile.cv_public
+        profile.cv_public
         and profile.owner is not None
         and profile.owner.cv_document is not None
     )

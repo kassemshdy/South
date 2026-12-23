@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom'
+
 import { zodResolver } from '@hookform/resolvers/zod'
 import { AlertTriangle, Plus, Trash2 } from 'lucide-react'
 import { useEffect, useMemo } from 'react'
@@ -318,6 +320,9 @@ export function TalentForm({
       hobbies: values.hobbies || null,
       employment_type: (values.employment_type || null) as TalentPayload['employment_type'],
       remote_capable: values.remote_capable,
+      // A service's CV may be offered publicly too (23 Dec 2026); asked only
+      // where the CV is managed, the owner's own form, never the application.
+      ...(values.kind === 'SERVICE' && identityElsewhere ? { cv_public: values.cv_public } : {}),
       // Only a service is asked; a job application keeps the checkbox below.
       work_mode: values.kind === 'SERVICE' ? values.work_mode || null : null,
       // Always sent, even when empty: an omitted key means "leave as-is",
@@ -885,6 +890,24 @@ export function TalentForm({
             cvOnAccountPage={identityElsewhere}
           />
         </>
+      ) : null}
+
+      {/* A service's CV, uploaded on the account page like a job seeker's,
+          and shown on the public page only when this is ticked (23 Dec 2026). */}
+      {!isCandidate && identityElsewhere ? (
+        <section className="space-y-3 border-t border-ink-100 pt-6">
+          <h3 className="font-bold text-ink-900">{t('candidateForm.cvHeading')}</h3>
+          <p className="text-sm text-ink-500">
+            {t('candidateForm.cvHint')}{' '}
+            <Link to="/dashboard/account" className="font-semibold text-brand-700 underline">
+              {t('candidateForm.cvLink')}
+            </Link>
+          </p>
+          <label className="flex items-center gap-3 rounded-xl border-2 border-ink-100 p-3.5">
+            <input type="checkbox" {...register('cv_public')} className="h-5 w-5 accent-brand-600" />
+            <span className="font-medium">{t('candidateForm.cvPublic')}</span>
+          </label>
+        </section>
       ) : null}
 
       {/* Identity is set on the account, not here: one legal name per

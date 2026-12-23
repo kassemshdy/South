@@ -116,6 +116,7 @@ WRITES: dict[tuple[str, str], frozenset[StaffRole]] = {
             "images",
             "skill",
             "place",
+            "cv-visibility",
             "convert-to-business",
         )
     },

@@ -1161,6 +1161,11 @@ export const adminApi = {
       method: 'POST',
       body: place,
     }),
+  setTalentCvVisibility: (profileId: string, cv_public: boolean) =>
+    apiRequest<AdminTalent>(`/api/admin/talent/${profileId}/cv-visibility`, {
+      method: 'POST',
+      body: { cv_public },
+    }),
   setTalentPlace: (profileId: string, place: AdminPlace) =>
     apiRequest<AdminTalent>(`/api/admin/talent/${profileId}/place`, {
       method: 'POST',

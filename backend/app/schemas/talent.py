@@ -471,6 +471,12 @@ class TalentCreateIn(TalentProfileFieldsIn):
         return self
 
 
+class CvVisibilityIn(BaseModel):
+    """Staff showing or hiding a profile's CV, on the holder's word."""
+
+    cv_public: bool
+
+
 class TalentSkillChangeIn(BaseModel):
     """An administrator's correction of the skill a profile was filed under."""
 
