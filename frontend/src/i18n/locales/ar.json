@@ -2727,5 +2727,9 @@
   "delivery.showAreas": "المناطق: {areas}",
   "delivery.showTime": "المدة: {time}",
   "delivery.showNone": "لا يتوفر التوصيل",
-  "delivery.showPickup": "الاستلام من المتجر متاح"
+  "delivery.showPickup": "الاستلام من المتجر متاح",
+  "admin.backToSite": "العودة إلى الموقع",
+  "admin.growthDayNew": "+{count} في هذا اليوم",
+  "admin.growthTotalLegend": "المجموع",
+  "admin.growthDailyLegend": "الجديد في كل يوم"
 }
