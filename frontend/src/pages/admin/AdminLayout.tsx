@@ -1,4 +1,5 @@
 import {
+  Globe,
   BarChart3,
   Briefcase,
   BriefcaseBusiness,
@@ -265,6 +266,15 @@ export function AdminLayout() {
             )}
           </button>
         </div>
+        {/* Always in view, on a phone too, rather than at the foot of the
+            menu where it was missed (the owners' ticket, 23 Dec 2026). */}
+        <Link
+          to="/"
+          className="flex items-center justify-center gap-2 border-b border-ink-100 bg-sand-100 px-4 py-2.5 text-sm font-semibold text-ink-900 hover:bg-sand-200"
+        >
+          <Globe className="h-4 w-4" aria-hidden="true" />
+          {t('admin.backToSite')}
+        </Link>
         <nav
           id="admin-nav"
           className={cn(

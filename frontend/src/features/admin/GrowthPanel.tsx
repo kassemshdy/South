@@ -15,6 +15,10 @@ import type { GrowthTotals } from '@/types/api'
  * products run into the hundreds while talent is in the tens, and a shared
  * axis would flatten every line but one. Every row counts, whatever its
  * status -- applications waiting for review are growth too.
+ *
+ * Each chart also draws what was added per day (the owners' ticket, 8 Dec
+ * 2026), dashed and on its own scale: a day's handful would otherwise be a
+ * flat line under a total in the hundreds.
  */
 const SERIES: { key: keyof GrowthTotals; labelKey: TranslationKey; color: string }[] = [
   { key: 'businesses', labelKey: 'admin.navBusinesses', color: '#2a78d6' },
@@ -76,9 +80,14 @@ function GrowthChart({
   const last = values[values.length - 1] ?? 0
   const today = last - (values[values.length - 2] ?? last)
   const max = Math.max(1, ...values)
+  // The first day has no day before it in the window, so it counts as 0.
+  const daily = values.map((value, index) => (index === 0 ? 0 : Math.max(0, value - (values[index - 1] ?? value))))
+  const dailyMax = Math.max(1, ...daily)
   const x = (index: number) => PAD.left + ((W - PAD.left - PAD.right) * index) / Math.max(1, values.length - 1)
   const y = (value: number) => PAD.top + (H - PAD.top - PAD.bottom) * (1 - value / max)
   const points = values.map((value, index) => `${x(index)},${y(value)}`).join(' ')
+  const yDaily = (value: number) => PAD.top + (H - PAD.top - PAD.bottom) * (1 - value / dailyMax)
+  const dailyPoints = daily.map((value, index) => `${x(index)},${yDaily(value)}`).join(' ')
   const shownIndex = hover ?? values.length - 1
   const dayLabel = (iso: string | undefined) =>
     iso
@@ -99,7 +108,14 @@ function GrowthChart({
             {hover === null && today > 0 ? (
               <span className="ms-2 ltr-nums">{t('admin.growthToday', { count: today })}</span>
             ) : (
-              <span className="ms-2">{dayLabel(days[shownIndex])}</span>
+              <span className="ms-2">
+                {dayLabel(days[shownIndex])}
+                {hover !== null ? (
+                  <span className="ms-2 ltr-nums">
+                    {t('admin.growthDayNew', { count: daily[hover] ?? 0 })}
+                  </span>
+                ) : null}
+              </span>
             )}
           </p>
         </div>
@@ -113,6 +129,15 @@ function GrowthChart({
           onMouseLeave={() => setHover(null)}
         >
           <line x1={PAD.left} x2={W - PAD.right} y1={y(0)} y2={y(0)} stroke="#e6e5e0" />
+          <polyline
+            points={dailyPoints}
+            fill="none"
+            stroke={color}
+            strokeOpacity={0.55}
+            strokeWidth={1.5}
+            strokeDasharray="4 3"
+            strokeLinejoin="round"
+          />
           <polyline points={points} fill="none" stroke={color} strokeWidth={2} strokeLinejoin="round" />
           {hover !== null ? (
             <>
@@ -140,6 +165,20 @@ function GrowthChart({
         <div dir="ltr" className="mt-1 flex justify-between text-xs text-ink-500">
           <span>{dayLabel(days[0])}</span>
           <span>{dayLabel(days[days.length - 1])}</span>
+        </div>
+        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-500">
+          <span className="inline-flex items-center gap-1.5">
+            <svg width="18" height="6" aria-hidden="true">
+              <line x1="0" x2="18" y1="3" y2="3" stroke={color} strokeWidth={2} />
+            </svg>
+            {t('admin.growthTotalLegend')}
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <svg width="18" height="6" aria-hidden="true">
+              <line x1="0" x2="18" y1="3" y2="3" stroke={color} strokeOpacity={0.55} strokeWidth={1.5} strokeDasharray="4 3" />
+            </svg>
+            {t('admin.growthDailyLegend')}
+          </span>
         </div>
       </CardBody>
     </Card>

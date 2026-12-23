@@ -2727,5 +2727,9 @@
   "delivery.showAreas": "Areas: {areas}",
   "delivery.showTime": "Time: {time}",
   "delivery.showNone": "No delivery",
-  "delivery.showPickup": "Pickup from the shop available"
+  "delivery.showPickup": "Pickup from the shop available",
+  "admin.backToSite": "Back to the website",
+  "admin.growthDayNew": "+{count} that day",
+  "admin.growthTotalLegend": "Total",
+  "admin.growthDailyLegend": "New each day"
 }
