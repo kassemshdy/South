@@ -2731,5 +2731,12 @@
   "admin.backToSite": "العودة إلى الموقع",
   "admin.growthDayNew": "+{count} في هذا اليوم",
   "admin.growthTotalLegend": "المجموع",
-  "admin.growthDailyLegend": "الجديد في كل يوم"
+  "admin.growthDailyLegend": "الجديد في كل يوم",
+  "decision.tellAccepted": "أبلغه بالقبول عبر واتساب",
+  "decision.tellRejected": "أبلغه بالرفض عبر واتساب",
+  "decision.rejectedHeading": "إبلاغ صاحب الطلب بالرفض",
+  "decision.messageLabel": "الرسالة، ويمكنك تعديلها قبل الإرسال",
+  "decision.rejectionMessage": "مرحبًا، شكرًا لتقديم طلبك على منصة جنوبنا.\nنعتذر، لم نتمكن من قبول الطلب حاليًا للسبب التالي:\n{reason}\nيمكنك تعديل الطلب وإرساله من جديد.",
+  "admin.rejectionMessageHeading": "رسالة الرفض على واتساب",
+  "admin.rejectionMessageHint": "تُرسل إلى صاحب الطلب المرفوض. اكتب {reason} حيث تريد أن تظهر ملاحظات الرفض."
 }

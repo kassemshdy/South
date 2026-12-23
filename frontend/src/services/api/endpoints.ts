@@ -1033,6 +1033,13 @@ export const adminApi = {
       method: 'PUT',
       body: { message },
     }),
+  rejectionMessage: () =>
+    apiRequest<{ message: string | null }>('/api/admin/site-settings/rejection-message'),
+  setRejectionMessage: (message: string | null) =>
+    apiRequest<{ message: string | null }>('/api/admin/site-settings/rejection-message', {
+      method: 'PUT',
+      body: { message },
+    }),
   setJobLinks: (links: JobLink[] | null) =>
     apiRequest<JobLinks>('/api/admin/site-settings/job-links', {
       method: 'PUT',
