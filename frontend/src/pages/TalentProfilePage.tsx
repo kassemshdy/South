@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import {
   BadgeCheck,
   ChevronDown,
+  Download,
   Globe,
   Mail,
   MapPin,
@@ -431,6 +432,15 @@ export function TalentProfilePage() {
                     <a href="#request">{t('serviceRequests.askHeading')}</a>
                   </Button>
                 </div>
+                {/* Only when the person chose to offer it (23 Dec 2026). */}
+                {data.has_cv ? (
+                  <Button asChild variant="outline" block>
+                    <a href={publicTalentApi.cvUrl(data.slug)} download>
+                      <Download className="h-4 w-4" aria-hidden="true" />
+                      {t('candidate.downloadCv')}
+                    </a>
+                  </Button>
+                ) : null}
                 <div className="flex justify-center gap-2 lg:justify-end">
                   <ShareButton title={data.display_name} text={data.bio ?? undefined} />
                   <FavouriteButton

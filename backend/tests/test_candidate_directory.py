@@ -4,7 +4,8 @@ What is pinned here is what would quietly betray a candidate or an employer:
 
 - a hidden photo reaches no public payload, search result or sitemap;
 - a CV downloads only when it exists, the person allows it, and the profile
-  is an approved job seeker -- and never through any other route;
+  is approved -- a job seeker's or, since 23 Dec 2026, a service's -- and
+  never through any other route;
 - a job seeker's bio refuses contact details, and their name must be a name;
 - an employer's request reaches the staff log, never a public read, and only
   for a job seeker;
@@ -29,6 +30,7 @@ from app.models.enums import (
 )
 from app.models.talent import EmployerRequest, TalentProfile, TalentWorkTypeRow
 from app.models.taxonomy import Location
+from app.models.user import User
 from app.models.verification import OwnerVerificationDocument
 from tests.conftest import admin_headers, make_owner, sign_in
 
@@ -109,11 +111,13 @@ def test_the_cv_is_offered_only_when_allowed(
     kept = _candidate(db, location, "03970011", cv_public=False)
     none = _candidate(db, location, "03970012")
     pending = _candidate(db, location, "03970013", status=BusinessStatus.PENDING_REVIEW)
-    service = _candidate(db, location, "03970014", kind=TalentKind.SERVICE)
-    for profile in (allowed, kept, pending, service):
+    service = _candidate(db, location, "03970014", kind=TalentKind.SERVICE, cv_public=False)
+    shown = _candidate(db, location, "03970015", kind=TalentKind.SERVICE, cv_public=True)
+    for profile in (allowed, kept, pending, service, shown):
         _attach(db, profile, VerificationDocumentKind.CV)
 
-    assert client.get(f"/api/talent/{allowed.slug}").json()["has_cv"] is True
+    for profile in (allowed, shown):
+        assert client.get(f"/api/talent/{profile.slug}").json()["has_cv"] is True
     for profile in (kept, none, service):
         assert client.get(f"/api/talent/{profile.slug}").json()["has_cv"] is False
     # Refused alike, whatever the reason, so the answer says nothing.
@@ -130,6 +134,26 @@ def test_the_has_cv_filter_counts_only_offered_cvs(
     _attach(db, kept, VerificationDocumentKind.CV)
     items = client.get("/api/talent", params={"has_cv": True}).json()["items"]
     assert [item["slug"] for item in items] == [offered.slug]
+
+
+def test_staff_can_show_or_hide_a_cv(
+    client: TestClient, db: Session, location: Location, admin: User
+) -> None:
+    profile = _candidate(db, location, "03970030", kind=TalentKind.SERVICE, cv_public=False)
+    _attach(db, profile, VerificationDocumentKind.CV)
+    route = f"/api/admin/talent/{profile.id}/cv-visibility"
+
+    assert client.post(route, json={"cv_public": True}).status_code == 401
+    owner = sign_in(client, "03970030")
+    assert client.post(route, json={"cv_public": True}, headers=owner).status_code == 403
+
+    response = client.post(route, json={"cv_public": True}, headers=admin_headers(client))
+    assert response.status_code == 200
+    assert client.get(f"/api/talent/{profile.slug}").json()["has_cv"] is True
+
+    client.post(route, json={"cv_public": False}, headers=admin_headers(client))
+    assert client.get(f"/api/talent/{profile.slug}").json()["has_cv"] is False
+    assert client.get(f"/api/talent/{profile.slug}/cv").status_code == 404
 
 
 # --- What a job seeker may type ---------------------------------------------

@@ -5,6 +5,7 @@
  * paths and payload shapes are defined once.
  */
 
+import type { DeliveryPayload } from '@/features/delivery/DeliveryForm'
 import { apiDownload, apiRequest } from '@/services/api/client'
 import type {
   GdriveStatus,
@@ -172,6 +173,13 @@ export interface BusinessPayload {
   longitude?: number | null
   maps_url?: string | null
   social_links?: { platform: SocialPlatform; url: string }[]
+  delivery_available?: boolean | null
+  delivery_fee?: string | null
+  delivery_currency?: Currency | null
+  delivery_free_over?: string | null
+  delivery_areas?: string | null
+  delivery_time?: string | null
+  pickup_available?: boolean
 }
 
 export interface ItemPayload {
@@ -554,19 +562,28 @@ export const activityApi = {
       residence?: string
       occupation?: string
       in_community?: boolean
+      email?: string
     },
     captchaToken: string | null,
     /** Cloudflare's code when its check failed in the browser even after retrying. */
     captchaError: string | null = null,
   ) =>
-    apiRequest<{ message: string }>(`/api/activities/${encodeURIComponent(slug)}/register`, {
-      method: 'POST',
-      body: {
-        ...payload,
-        captcha_token: captchaToken,
-        ...(captchaToken === null && captchaError ? { captcha_error: captchaError } : {}),
+    apiRequest<{
+      message: string
+      meeting_url?: string | null
+      group_url?: string | null
+      feedback_url?: string | null
+    }>(
+      `/api/activities/${encodeURIComponent(slug)}/register`,
+      {
+        method: 'POST',
+        body: {
+          ...payload,
+          captcha_token: captchaToken,
+          ...(captchaToken === null && captchaError ? { captcha_error: captchaError } : {}),
+        },
       },
-    }),
+    ),
 }
 
 export const siteSettingsApi = {
@@ -1134,10 +1151,20 @@ export const adminApi = {
       method: 'POST',
       body: { category_id, custom_category_text },
     }),
+  setBusinessDelivery: (businessId: string, terms: DeliveryPayload) =>
+    apiRequest<AdminBusiness>(`/api/admin/businesses/${businessId}/delivery`, {
+      method: 'POST',
+      body: terms,
+    }),
   setBusinessPlace: (businessId: string, place: AdminPlace) =>
     apiRequest<AdminBusiness>(`/api/admin/businesses/${businessId}/place`, {
       method: 'POST',
       body: place,
+    }),
+  setTalentCvVisibility: (profileId: string, cv_public: boolean) =>
+    apiRequest<AdminTalent>(`/api/admin/talent/${profileId}/cv-visibility`, {
+      method: 'POST',
+      body: { cv_public },
     }),
   setTalentPlace: (profileId: string, place: AdminPlace) =>
     apiRequest<AdminTalent>(`/api/admin/talent/${profileId}/place`, {

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 import uuid
 from datetime import datetime
 from typing import Literal
@@ -25,6 +26,9 @@ def _http_url(value: str | None) -> str | None:
     return cleaned
 
 
+_EMAIL = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
+
+
 def _blank_none(value: str | None) -> str | None:
     if value is None:
         return None
@@ -48,6 +52,10 @@ class ActivityIn(BaseModel):
     kind: ActivityKind = ActivityKind.ACTIVITY
     registration_mode: ActivityRegistrationMode = ActivityRegistrationMode.ON_SITE
     register_url: str | None = Field(default=None, max_length=500)
+    meeting_url: str | None = Field(default=None, max_length=500)
+    group_url: str | None = Field(default=None, max_length=500)
+    feedback_url: str | None = Field(default=None, max_length=500)
+    google_sync: bool = False
     register_label: str | None = Field(default=None, max_length=60)
     show_calendar: bool = True
     ask_background: bool = True
@@ -59,6 +67,9 @@ class ActivityIn(BaseModel):
     registration_override: RegistrationOverride | None = None
 
     _register_url = field_validator("register_url")(classmethod(lambda cls, v: _http_url(v)))
+    _private_links = field_validator("meeting_url", "group_url", "feedback_url")(
+        classmethod(lambda cls, v: _http_url(v))
+    )
     _register_label = field_validator("register_label")(classmethod(lambda cls, v: _blank_none(v)))
 
     @model_validator(mode="after")
@@ -88,6 +99,10 @@ class ActivityUpdateIn(BaseModel):
     kind: ActivityKind | None = None
     registration_mode: ActivityRegistrationMode | None = None
     register_url: str | None = Field(default=None, max_length=500)
+    meeting_url: str | None = Field(default=None, max_length=500)
+    group_url: str | None = Field(default=None, max_length=500)
+    feedback_url: str | None = Field(default=None, max_length=500)
+    google_sync: bool | None = None
     register_label: str | None = Field(default=None, max_length=60)
     show_calendar: bool | None = None
     ask_background: bool | None = None
@@ -103,6 +118,9 @@ class ActivityUpdateIn(BaseModel):
     in_carousel: bool | None = None
 
     _register_url = field_validator("register_url")(classmethod(lambda cls, v: _http_url(v)))
+    _private_links = field_validator("meeting_url", "group_url", "feedback_url")(
+        classmethod(lambda cls, v: _http_url(v))
+    )
     _register_label = field_validator("register_label")(classmethod(lambda cls, v: _blank_none(v)))
 
 
@@ -147,6 +165,13 @@ class ActivityOut(ORMModel):
 
 
 class AdminActivityOut(ActivityOut):
+    # Staff only: a public ActivityOut never carries these.
+    meeting_url: str | None = None
+    group_url: str | None = None
+    feedback_url: str | None = None
+    google_sync: bool = False
+    google_event_id: str | None = None
+    google_sync_error: str | None = None
     is_archived: bool
     sort_order: int
     created_at: datetime
@@ -169,6 +194,8 @@ class ActivityRegistrationIn(BaseModel):
     residence: str | None = Field(default=None, max_length=80)
     occupation: str | None = Field(default=None, max_length=120)
     in_community: bool | None = None
+    # Optional: given, Google sends the calendar invitation (21 Dec 2026).
+    email: str | None = Field(default=None, max_length=254)
     captcha_token: str | None = Field(default=None, max_length=4096)
     # Cloudflare's error code when its check could not be completed in the
     # browser at all; the sign-up then rests on the rate limits alone.
@@ -189,10 +216,31 @@ class ActivityRegistrationIn(BaseModel):
     def _normalize(cls, value: str) -> str:
         return normalize_phone(value)
 
+    @field_validator("email")
+    @classmethod
+    def _email(cls, value: str | None) -> str | None:
+        cleaned = (value or "").strip().lower()
+        if not cleaned:
+            return None
+        if not _EMAIL.fullmatch(cleaned):
+            raise ValueError(translate("activity.email_invalid"))
+        return cleaned
+
+
+class ActivityRegistrationResult(BaseModel):
+    """The answer to a sign-up: the thanks, and the links that only someone
+    who signed up receives."""
+
+    message: str
+    meeting_url: str | None = None
+    group_url: str | None = None
+    feedback_url: str | None = None
+
 
 class ActivityRegistrationOut(ORMModel):
     """The administrator's view of a sign-up; there is no other."""
 
+    email: str | None = None
     id: uuid.UUID
     full_name: str
     phone_number: str

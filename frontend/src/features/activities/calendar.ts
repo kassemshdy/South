@@ -18,17 +18,35 @@ function span(activity: Activity): { start: Date; end: Date } | null {
 }
 
 /** Google Calendar's own "add event" page, filled in; nothing is sent until the visitor saves it. */
-export function googleCalendarHref(activity: Activity, pageUrl: string): string | null {
+/**
+ * What only someone who signed up is given (15 Dec 2026): the session's link
+ * becomes the event's place, and both links lead its description.
+ */
+export interface PrivateLinks {
+  meeting?: string | null
+  feedback?: string | null
+}
+
+function describe(activity: Activity, pageUrl: string, links?: PrivateLinks): string {
+  return [links?.meeting, activity.summary, links?.feedback, pageUrl].filter(Boolean).join('\n\n')
+}
+
+export function googleCalendarHref(
+  activity: Activity,
+  pageUrl: string,
+  links?: PrivateLinks,
+): string | null {
   const when = span(activity)
   if (!when) return null
-  const details = [activity.summary, pageUrl].filter(Boolean).join('\n\n')
+  const details = describe(activity, pageUrl, links)
   const params = new URLSearchParams({
     action: 'TEMPLATE',
     text: activity.title,
     dates: `${utcStamp(when.start)}/${utcStamp(when.end)}`,
     details,
   })
-  if (activity.location) params.set('location', activity.location)
+  const where = links?.meeting ?? activity.location
+  if (where) params.set('location', where)
   return `https://calendar.google.com/calendar/render?${params.toString()}`
 }
 
@@ -37,7 +55,11 @@ export function googleCalendarHref(activity: Activity, pageUrl: string): string 
  * sent as UTC ISO strings, which Outlook shows in the visitor's own zone --
  * so an activity in Beirut appears at its Beirut time to someone there.
  */
-export function outlookCalendarHref(activity: Activity, pageUrl: string): string | null {
+export function outlookCalendarHref(
+  activity: Activity,
+  pageUrl: string,
+  links?: PrivateLinks,
+): string | null {
   const when = span(activity)
   if (!when) return null
   const params = new URLSearchParams({
@@ -46,9 +68,10 @@ export function outlookCalendarHref(activity: Activity, pageUrl: string): string
     subject: activity.title,
     startdt: when.start.toISOString(),
     enddt: when.end.toISOString(),
-    body: [activity.summary, pageUrl].filter(Boolean).join('\n\n'),
+    body: describe(activity, pageUrl, links),
   })
-  if (activity.location) params.set('location', activity.location)
+  const where = links?.meeting ?? activity.location
+  if (where) params.set('location', where)
   return `https://outlook.office.com/calendar/0/deeplink/compose?${params.toString()}`
 }
 
@@ -61,9 +84,10 @@ function icsText(value: string): string {
  * The activity as an `.ics` file, built in the browser: Apple Calendar,
  * Outlook and most phones open it straight into their own calendar.
  */
-export function icsFile(activity: Activity, pageUrl: string): Blob | null {
+export function icsFile(activity: Activity, pageUrl: string, links?: PrivateLinks): Blob | null {
   const when = span(activity)
   if (!when) return null
+  const where = links?.meeting ?? activity.location
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
@@ -75,9 +99,9 @@ export function icsFile(activity: Activity, pageUrl: string): Blob | null {
     `DTSTART:${utcStamp(when.start)}`,
     `DTEND:${utcStamp(when.end)}`,
     `SUMMARY:${icsText(activity.title)}`,
-    `DESCRIPTION:${icsText([activity.summary, pageUrl].filter(Boolean).join('\n\n'))}`,
+    `DESCRIPTION:${icsText(describe(activity, pageUrl, links))}`,
     `URL:${pageUrl}`,
-    ...(activity.location ? [`LOCATION:${icsText(activity.location)}`] : []),
+    ...(where ? [`LOCATION:${icsText(where)}`] : []),
     'END:VEVENT',
     'END:VCALENDAR',
   ]
@@ -85,8 +109,8 @@ export function icsFile(activity: Activity, pageUrl: string): Blob | null {
 }
 
 /** Hands the `.ics` file to the browser as a download. */
-export function downloadIcs(activity: Activity, pageUrl: string): void {
-  const blob = icsFile(activity, pageUrl)
+export function downloadIcs(activity: Activity, pageUrl: string, links?: PrivateLinks): void {
+  const blob = icsFile(activity, pageUrl, links)
   if (!blob) return
   const href = URL.createObjectURL(blob)
   const link = document.createElement('a')

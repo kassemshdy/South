@@ -91,6 +91,22 @@ export function GoogleDriveBackup() {
                 {t('gdrive.openFolder')}
               </a>
             ) : null}
+            {/* The calendar and feedback forms (21 Dec 2026) need it in the connection. */}
+            {data.can_schedule ? (
+              <p className="text-olive-700">{t('gdrive.calendarReady')}</p>
+            ) : (
+              <p className="text-clay-700">{t('gdrive.calendarReconnect')}</p>
+            )}
+            {data.form_template_url ? (
+              <a
+                href={data.form_template_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="block text-brand-700 hover:underline"
+              >
+                {t('gdrive.editFormTemplate')}
+              </a>
+            ) : null}
           </div>
         ) : (
           <p className="text-sm text-ink-500">{t('gdrive.notConnected')}</p>

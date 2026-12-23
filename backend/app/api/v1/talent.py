@@ -218,7 +218,7 @@ def place_employer_request(
 def download_talent_cv(
     slug: Annotated[str, Path(max_length=200)], db: DbSession, settings: AppSettings
 ) -> Response:
-    """An approved job seeker's CV, only when they allow the download.
+    """An approved profile's CV, only when they allow the download.
 
     The file lives in private storage; this route is the one public way to
     it, and answers 404 alike for no CV, a CV kept private and no profile.
@@ -228,7 +228,6 @@ def download_talent_cv(
         profile.owner.document_of(VerificationDocumentKind.CV)
         if profile is not None
         and profile.owner is not None
-        and profile.kind is TalentKind.JOB_SEEKER
         and profile.cv_public
         else None
     )

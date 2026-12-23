@@ -658,3 +658,37 @@ def test_the_audience_is_totals_with_no_name_or_number(client: TestClient, admin
     assert sum(audience["by_hour_beirut"].values()) == 3
     assert "70111450" not in found.text and ar("order.customer") not in found.text
     assert client.get(f"/api/admin/activities/{activity['id']}/audience").status_code == 401
+
+
+def test_the_meeting_and_group_links_reach_only_people_who_sign_up(
+    client: TestClient, admin: User
+) -> None:
+    """Sign-ups were not all added to the group, so never got the session link
+    (15 Dec 2026): the answer to the sign-up carries it, the public page never."""
+    headers = admin_headers(client)
+    meet = "https://meet.google.com/abc-defg-hij"
+    group = "https://chat.whatsapp.com/ExampleInvite"
+    form = "https://forms.gle/ExampleFeedback"
+    activity = _create(
+        client, headers, slug="links", meeting_url=meet, group_url=group, feedback_url=form
+    )
+    assert activity["meeting_url"] == meet and activity["group_url"] == group
+
+    public = client.get("/api/activities/links").text
+    listed = client.get("/api/activities").text
+    assert meet not in public and group not in public and form not in public
+    assert meet not in listed and group not in listed
+
+    signed = _sign_up(client, "links")
+    assert signed.status_code == 201, signed.text
+    assert signed.json()["meeting_url"] == meet
+    assert signed.json()["group_url"] == group
+    assert signed.json()["feedback_url"] == form
+    # The same number again gets the same links, not a second seat.
+    again = _sign_up(client, "links")
+    assert again.json()["meeting_url"] == meet
+
+    refused = client.post(
+        "/api/admin/activities", headers=headers, json=_body(slug="bad", meeting_url="meet.google.com/x")
+    )
+    assert refused.status_code == 422

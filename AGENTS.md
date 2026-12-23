@@ -673,6 +673,16 @@ login.
   it with a Google login, which is the point and the risk: whoever the
   folder is shared with reads every ID scan, so it is never shared by link,
   and account deletion does not reach it.
+- **The same Google connection makes online sessions** (the owners'
+  request, 21 Dec 2026; `app/services/google_sessions.py`). It also asks for
+  `calendar.app.created`, so it reaches only the "Janoubona sessions"
+  calendar it creates; an older Drive-only connection reads as "connect
+  again". An activity with «create in Google» ticked gets, on save, a copy of
+  the feedback-form template (made once from the owners' questions, then
+  edited by staff in Google Forms) and an event with a Meet link; both links
+  go only to people who sign up (`ActivityRegistrationResult`), and a sign-up
+  that gives an email is added as a guest so Google sends the invitation. A
+  Google failure never stops the save: it shows as `google_sync_error`.
 - **Uploads can live in a private bucket instead of the volume.** With
   `STORAGE_BACKEND=s3` and no `S3_PUBLIC_BASE_URL`, files go to the bucket but
   are still served at `/media/<key>` by the API (`_mount_bucket_media`), so the

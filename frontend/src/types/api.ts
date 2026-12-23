@@ -294,7 +294,18 @@ export interface BusinessSummary {
   created_at: string
 }
 
-export interface BusinessDetail extends BusinessSummary {
+/** A shop's delivery terms (22 Dec 2026); public. Null: the shop said nothing. */
+export interface DeliveryTerms {
+  delivery_available?: boolean | null
+  delivery_fee?: string | null
+  delivery_currency?: Currency | null
+  delivery_free_over?: string | null
+  delivery_areas?: string | null
+  delivery_time?: string | null
+  pickup_available?: boolean
+}
+
+export interface BusinessDetail extends BusinessSummary, DeliveryTerms {
   description: string | null
   /** Producer detail — published, unlike the owner's own identity. */
   institution_name: string | null
@@ -1023,7 +1034,7 @@ export interface TalentQuery {
 }
 
 /** Just enough of the parent business for a product card/page to link back. */
-export interface ProductBusinessRef {
+export interface ProductBusinessRef extends DeliveryTerms {
   id: string
   name: string
   slug: string
@@ -1483,6 +1494,14 @@ export interface AdminCarousel {
 }
 
 export interface AdminActivity extends Activity {
+  /** Given only to people who sign up (15 Dec 2026); never on the public page. */
+  meeting_url: string | null
+  group_url: string | null
+  feedback_url: string | null
+  /** Made in the connected Google account: event with Meet, and a feedback-form copy. */
+  google_sync: boolean
+  google_event_id: string | null
+  google_sync_error: string | null
   is_archived: boolean
   sort_order: number
   created_at: string
@@ -1510,6 +1529,10 @@ export interface ActivityInput {
   kind?: ActivityKind
   registration_mode?: ActivityRegistrationMode
   register_url?: string | null
+  meeting_url?: string | null
+  group_url?: string | null
+  feedback_url?: string | null
+  google_sync?: boolean
   register_label?: string | null
   show_calendar?: boolean
   ask_background?: boolean
@@ -1577,6 +1600,7 @@ export type ActivityBackground = (typeof ACTIVITY_BACKGROUNDS)[number]
 
 /** A sign-up taken on an activity's page; staff only. */
 export interface ActivityRegistration {
+  email: string | null
   id: string
   full_name: string
   phone_number: string
@@ -1866,6 +1890,9 @@ export interface StrayPin {
 
 /** The Google Drive copy's card at /admin/site-settings. */
 export interface GdriveStatus {
+  /** The connection includes the calendar (21 Dec 2026); false on an older Drive-only one. */
+  can_schedule?: boolean
+  form_template_url?: string | null
   available: boolean
   service_account: boolean
   connected: boolean

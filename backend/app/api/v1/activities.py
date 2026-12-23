@@ -16,6 +16,7 @@ from datetime import UTC, datetime
 from typing import Annotated, Literal
 from zoneinfo import ZoneInfo
 
+import httpx
 from fastapi import APIRouter, File, Form, Path, Query, UploadFile, status
 from sqlalchemy import Select, String, case, func, select
 from sqlalchemy.orm import Session
@@ -38,6 +39,7 @@ from app.schemas.activity import (
     ActivityOut,
     ActivityRegistrationIn,
     ActivityRegistrationOut,
+    ActivityRegistrationResult,
     ActivityUpdateIn,
     AdminActivityOut,
     AdminCarouselOut,
@@ -50,6 +52,7 @@ from app.schemas.activity import (
     _http_url,
 )
 from app.schemas.common import MessageResponse
+from app.services import google_sessions
 from app.services.carousel import CarouselService, has_ended
 from app.services.images import ImageService
 from app.services.slug import slugify_name, unique_slug
@@ -177,9 +180,18 @@ def get_activity(slug: Annotated[str, Path(max_length=180)], db: DbSession) -> A
     return _public_out(activity, _registration_count(db, activity.id))
 
 
+def _registered(activity: Activity) -> ActivityRegistrationResult:
+    return ActivityRegistrationResult(
+        message=translate("activity.registered"),
+        meeting_url=activity.meeting_url,
+        group_url=activity.group_url,
+        feedback_url=activity.feedback_url,
+    )
+
+
 @public_router.post(
     "/activities/{slug}/register",
-    response_model=MessageResponse,
+    response_model=ActivityRegistrationResult,
     status_code=status.HTTP_201_CREATED,
 )
 def register_for_activity(
@@ -188,7 +200,7 @@ def register_for_activity(
     db: DbSession,
     settings: AppSettings,
     client_ip: ClientIp,
-) -> MessageResponse:
+) -> ActivityRegistrationResult:
     """Sign up on the site (the owners' ticket, 4 Nov 2026).
 
     Open only while the activity takes sign-ups here and has not ended. The
@@ -254,8 +266,14 @@ def register_for_activity(
     if already is not None:
         # The same number twice is the same person pressing again, not a
         # second seat (15 Dec 2026): the first sign-up stands and they read
-        # the same answer, so nothing new is stored.
-        return MessageResponse(message=translate("activity.registered"))
+        # the same answer, so nothing new is stored -- except an email the
+        # first one lacked, so the invitation can still reach them.
+        first = db.get(ActivityRegistration, already)
+        if first is not None and payload.email and not first.email:
+            first.email = payload.email
+            db.commit()
+            google_sessions.sync_activity(db, settings, activity)
+        return _registered(activity)
 
     db.add(
         ActivityRegistration(
@@ -266,10 +284,14 @@ def register_for_activity(
             residence=payload.residence if activity.ask_residence else None,
             occupation=payload.occupation if activity.ask_occupation else None,
             in_community=payload.in_community if activity.ask_community else None,
+            email=payload.email,
         )
     )
     db.commit()
-    return MessageResponse(message=translate("activity.registered"))
+    if payload.email and activity.google_event_id:
+        # Added to the event: Google emails them the invitation and Meet link.
+        google_sessions.sync_activity(db, settings, activity)
+    return _registered(activity)
 
 
 # --- Administrators --------------------------------------------------------
@@ -407,7 +429,9 @@ def activity_audience(activity_id: uuid.UUID, db: DbSession, admin: AdminUser) -
 
 
 @admin_router.post("", response_model=AdminActivityOut, status_code=status.HTTP_201_CREATED)
-def create_activity(payload: ActivityIn, db: DbSession, admin: AdminUser) -> AdminActivityOut:
+def create_activity(
+    payload: ActivityIn, db: DbSession, admin: AdminUser, settings: AppSettings
+) -> AdminActivityOut:
     slug = (
         slugify_name(payload.slug, fallback_prefix="activity")
         if payload.slug
@@ -418,13 +442,18 @@ def create_activity(payload: ActivityIn, db: DbSession, admin: AdminUser) -> Adm
     activity = Activity(slug=slug, **payload.model_dump(exclude={"slug"}))
     db.add(activity)
     db.commit()
+    google_sessions.sync_activity(db, settings, activity)
     db.refresh(activity)
     return _admin_out(db, activity)
 
 
 @admin_router.put("/{activity_id}", response_model=AdminActivityOut)
 def update_activity(
-    activity_id: uuid.UUID, payload: ActivityUpdateIn, db: DbSession, admin: AdminUser
+    activity_id: uuid.UUID,
+    payload: ActivityUpdateIn,
+    db: DbSession,
+    admin: AdminUser,
+    settings: AppSettings,
 ) -> AdminActivityOut:
     activity = _get_or_404(db, activity_id)
     data = payload.model_dump(exclude_unset=True)
@@ -449,6 +478,7 @@ def update_activity(
         "ask_occupation",
         "ask_community",
         "require_captcha",
+        "google_sync",
     ):
         # Not nullable: an explicit null leaves the value as it was.
         if field in data and data[field] is None:
@@ -471,6 +501,7 @@ def update_activity(
     elif in_carousel:
         carousel.add_activity(activity, commit=False)
     db.commit()
+    google_sessions.sync_activity(db, settings, activity)
     db.refresh(activity)
     return _admin_out(db, activity)
 
@@ -551,6 +582,9 @@ def delete_activity(
     images = ImageService(get_storage(), settings)
     images.delete(activity.image_storage_key)
     images.delete(activity.card_image_storage_key)
+    if activity.google_event_id:
+        with httpx.Client(timeout=20) as client:
+            google_sessions.GoogleSessions(db, settings, client).cancel(activity)
     db.delete(activity)
     db.commit()
     return MessageResponse(message=translate("activity.deleted"))

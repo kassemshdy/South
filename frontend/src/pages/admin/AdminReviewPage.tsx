@@ -12,6 +12,7 @@ import { Card, CardBody, CardHeader } from '@/components/ui/Card'
 import { AdminCorrectionsCard } from '@/features/admin/AdminCorrectionsCard'
 import { GrowthCard } from '@/features/growthProgramme/GrowthCard'
 import { AdminPlaceCard } from '@/features/admin/AdminPlaceCard'
+import { AdminDeliveryCard } from '@/features/delivery/AdminDeliveryCard'
 import { DeleteForeverButton } from '@/features/admin/DeleteForeverButton'
 import { useStaffCan } from '@/features/admin/staffAccess'
 import { Dialog, DialogClose, DialogContent } from '@/components/ui/Dialog'
@@ -251,6 +252,7 @@ export function AdminReviewPage() {
               void queryClient.invalidateQueries({ queryKey: queryKeys.adminBusiness(data.id) })
             }
           />
+          <AdminDeliveryCard business={data} />
         </div>
       ) : null}
 

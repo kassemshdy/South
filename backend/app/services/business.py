@@ -121,8 +121,17 @@ class BusinessService:
         if "maps_url" in data:
             data["maps_url"] = normalize_maps_url(data["maps_url"]) if data["maps_url"] else None
 
+        if data.get("pickup_available", False) is None:
+            data.pop("pickup_available")  # the column is never null
         for field, value in data.items():
             setattr(business, field, value)
+        if (
+            business.delivery_fee is not None or business.delivery_free_over is not None
+        ) and business.delivery_currency is None:
+            self._db.rollback()
+            raise ValidationError(
+                "business.delivery_currency_required", code="delivery_currency_required"
+            )
 
         self._follow_name(business)
         business.search_text = self._build_search_text(business)

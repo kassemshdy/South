@@ -52,6 +52,10 @@ interface FormState {
   kind: ActivityKind
   registration_mode: ActivityRegistrationMode
   register_url: string
+  meeting_url: string
+  group_url: string
+  feedback_url: string
+  google_sync: boolean
   register_label: string
   show_calendar: boolean
   ask_background: boolean
@@ -77,6 +81,10 @@ const EMPTY: FormState = {
   // ticket, 4 Nov 2026).
   registration_mode: 'ON_SITE',
   register_url: '',
+  meeting_url: '',
+  group_url: '',
+  feedback_url: '',
+  google_sync: false,
   register_label: '',
   show_calendar: true,
   ask_background: true,
@@ -125,6 +133,10 @@ function toPayload(form: FormState): ActivityInput {
     kind: form.kind,
     registration_mode: form.registration_mode,
     register_url: blank(form.register_url),
+    meeting_url: blank(form.meeting_url),
+    group_url: blank(form.group_url),
+    feedback_url: blank(form.feedback_url),
+    google_sync: form.google_sync,
     register_label: blank(form.register_label),
     show_calendar: form.show_calendar,
     ask_background: form.ask_background,
@@ -452,6 +464,10 @@ function ActivityForm({
           kind: activity.kind ?? 'ACTIVITY',
           registration_mode: activity.registration_mode ?? 'ON_SITE',
           register_url: activity.register_url ?? '',
+          meeting_url: activity.meeting_url ?? '',
+          group_url: activity.group_url ?? '',
+          feedback_url: activity.feedback_url ?? '',
+          google_sync: activity.google_sync ?? false,
           register_label: activity.register_label ?? '',
           show_calendar: activity.show_calendar ?? true,
           ask_background: activity.ask_background ?? true,
@@ -467,7 +483,13 @@ function ActivityForm({
       : EMPTY,
   )
   const external = form.registration_mode === 'EXTERNAL'
+  // The box shows only once the Google connection includes the calendar.
+  const gdrive = useQuery({ queryKey: queryKeys.adminGdrive, queryFn: adminApi.gdriveStatus })
+  const googleReady = Boolean(gdrive.data?.can_schedule)
   const linkInvalid = !validLink(form.register_url)
+  const meetingInvalid = !validLink(form.meeting_url)
+  const groupInvalid = !validLink(form.group_url)
+  const feedbackInvalid = !validLink(form.feedback_url)
   // An external sign-up needs somewhere to send people.
   const linkMissing = external && !form.register_url.trim()
   const hasImage = Boolean(activity?.image_url)
@@ -494,7 +516,7 @@ function ActivityForm({
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
-    if (linkInvalid || linkMissing) return
+    if (linkInvalid || linkMissing || meetingInvalid || groupInvalid || feedbackInvalid) return
     save.mutate()
   }
 
@@ -637,6 +659,76 @@ function ActivityForm({
             ) : null}
             {form.registration_mode === 'ON_SITE' ? (
               <>
+                {googleReady || form.google_sync ? (
+                  <label className="flex items-start gap-2 text-sm text-ink-700">
+                    <input
+                      type="checkbox"
+                      className="mt-0.5 h-4 w-4 accent-brand-600"
+                      checked={form.google_sync}
+                      onChange={(event) => set('google_sync', event.target.checked)}
+                    />
+                    <span>{t('adminActivity.googleSyncLabel')}</span>
+                  </label>
+                ) : null}
+                {activity?.google_sync_error ? (
+                  <p className="text-sm text-clay-700">
+                    {t('adminActivity.googleSyncFailed', { reason: activity.google_sync_error })}
+                  </p>
+                ) : null}
+                <Field
+                  label={t('adminActivity.meetingUrlLabel')}
+                  hint={t('adminActivity.privateLinkHint')}
+                  error={meetingInvalid ? t('adminActivity.registerUrlInvalid') : undefined}
+                >
+                  {(props) => (
+                    <Input
+                      {...props}
+                      type="url"
+                      inputMode="url"
+                      dir="ltr"
+                      maxLength={500}
+                      placeholder="https://"
+                      value={form.meeting_url}
+                      onChange={(event) => set('meeting_url', event.target.value)}
+                    />
+                  )}
+                </Field>
+                <Field
+                  label={t('adminActivity.groupUrlLabel')}
+                  hint={t('adminActivity.privateLinkHint')}
+                  error={groupInvalid ? t('adminActivity.registerUrlInvalid') : undefined}
+                >
+                  {(props) => (
+                    <Input
+                      {...props}
+                      type="url"
+                      inputMode="url"
+                      dir="ltr"
+                      maxLength={500}
+                      placeholder="https://"
+                      value={form.group_url}
+                      onChange={(event) => set('group_url', event.target.value)}
+                    />
+                  )}
+                </Field>
+                <Field
+                  label={t('adminActivity.feedbackUrlLabel')}
+                  hint={t('adminActivity.privateLinkHint')}
+                  error={feedbackInvalid ? t('adminActivity.registerUrlInvalid') : undefined}
+                >
+                  {(props) => (
+                    <Input
+                      {...props}
+                      type="url"
+                      inputMode="url"
+                      dir="ltr"
+                      maxLength={500}
+                      placeholder="https://"
+                      value={form.feedback_url}
+                      onChange={(event) => set('feedback_url', event.target.value)}
+                    />
+                  )}
+                </Field>
                 <Field
                   label={t('adminActivity.registrationLimitLabel')}
                   hint={t('adminActivity.registrationLimitHint')}
@@ -885,6 +977,7 @@ function Registrations({ activity }: { activity: AdminActivity }) {
     const header = [
       t('workshops.nameLabel'),
       t('workshops.phoneLabel'),
+      t('activityRegistration.emailLabel'),
       t('activityRegistration.backgroundLabel'),
       t('activityRegistration.residenceLabel'),
       t('activityRegistration.occupationLabel'),
@@ -894,6 +987,7 @@ function Registrations({ activity }: { activity: AdminActivity }) {
     const lines = (rows.data ?? []).map((row) => [
       row.full_name,
       row.phone_number,
+      row.email ?? '',
       row.background ? t(`activityRegistration.background.${row.background}`) : '',
       row.residence ?? '',
       row.occupation ?? '',
@@ -934,6 +1028,11 @@ function Registrations({ activity }: { activity: AdminActivity }) {
               <span className="ltr-nums ms-2 text-sm text-ink-500" dir="ltr">
                 {row.phone_number}
               </span>
+              {row.email ? (
+                <span className="ms-2 text-sm text-ink-500" dir="ltr">
+                  {row.email}
+                </span>
+              ) : null}
               {row.background ? (
                 <span className="ms-2 rounded-full bg-olive-50 px-2 py-0.5 text-xs font-semibold text-olive-800">
                   {t(`activityRegistration.background.${row.background}`)}

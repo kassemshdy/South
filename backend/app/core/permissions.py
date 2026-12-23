@@ -83,6 +83,7 @@ WRITES: dict[tuple[str, str], frozenset[StaffRole]] = {
             "images",
             "category",
             "place",
+            "delivery",
         )
     },
     ("DELETE", "/api/admin/businesses/{business_id}/items/{item_id}"): _MODERATE,
@@ -115,6 +116,7 @@ WRITES: dict[tuple[str, str], frozenset[StaffRole]] = {
             "images",
             "skill",
             "place",
+            "cv-visibility",
             "convert-to-business",
         )
     },
