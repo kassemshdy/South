@@ -8,16 +8,14 @@ import { Textarea } from '@/components/ui/Input'
 import { ErrorState, InlineSpinner } from '@/components/ui/States'
 import { useToast } from '@/components/ui/Toast'
 import { useStaffCan } from '@/features/admin/staffAccess'
-import { useT, type TranslationKey } from '@/i18n'
+import { useT } from '@/i18n'
 import { ApiError } from '@/services/api/client'
 import { adminApi } from '@/services/api/endpoints'
 import { queryKeys } from '@/services/api/queryKeys'
 import type { StoreValidation } from '@/types/api'
 
-import { Checklist, ScoreBar } from './Checklist'
-
-type Quality = 'logo_quality' | 'photo_quality' | 'content_quality'
-const QUALITY: Quality[] = ['logo_quality', 'photo_quality', 'content_quality']
+import { Checklist, itemHint, itemLabel, ScoreBar } from './Checklist'
+import { InfoHint } from './InfoHint'
 
 /** Staff's half of the readiness protocol (24 Dec 2026), on a shop's
  * admin page: judge quality, then validate or return with notes. */
@@ -38,8 +36,8 @@ export function AdminValidationCard({ businessId }: { businessId: string }) {
   const onError = (error: unknown) =>
     toast.error(t('edit.saveFailed'), error instanceof ApiError ? error.message : undefined)
   const judge = useMutation({
-    mutationFn: (payload: Partial<Record<Quality, boolean | null>>) =>
-      adminApi.setValidationChecks(businessId, payload),
+    mutationFn: (judged: Record<string, boolean | null>) =>
+      adminApi.setValidationChecks(businessId, { judged }),
     onSuccess: done,
     onError,
   })
@@ -77,18 +75,24 @@ export function AdminValidationCard({ businessId }: { businessId: string }) {
             {canJudge ? (
               <div className="space-y-4 border-t border-ink-100 pt-4">
                 <p className="text-sm font-semibold text-ink-700">{t('validation.judgeHeading')}</p>
-                {QUALITY.map((field) => (
-                  <label key={field} className="flex items-center gap-3 text-sm text-ink-700">
-                    <input
-                      type="checkbox"
-                      className="h-4 w-4 accent-brand-600"
-                      checked={data.data[field] === true}
-                      disabled={judge.isPending}
-                      onChange={(event) => judge.mutate({ [field]: event.target.checked })}
-                    />
-                    {t(`validation.item.${field}` as TranslationKey)}
-                  </label>
-                ))}
+                {data.data.items
+                  .filter((item) => item.source === 'staff')
+                  .map((item) => (
+                    <div key={item.key} className="flex items-start gap-3 text-sm text-ink-700">
+                      <input
+                        id={`judge-${item.key}`}
+                        type="checkbox"
+                        className="mt-0.5 h-4 w-4 shrink-0 accent-brand-600"
+                        checked={data.data.judged[item.key] === true}
+                        disabled={judge.isPending}
+                        onChange={(event) => judge.mutate({ [item.key]: event.target.checked })}
+                      />
+                      <InfoHint
+                        label={<label htmlFor={`judge-${item.key}`}>{t(itemLabel(item.key))}</label>}
+                        hint={t(itemHint(item.key))}
+                      />
+                    </div>
+                  ))}
                 <Textarea
                   aria-label={t('validation.notesLabel')}
                   placeholder={t('validation.notesLabel')}

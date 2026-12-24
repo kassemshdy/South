@@ -44,11 +44,24 @@ class StoreValidation(Base, TimestampMixin):
     runs_ads: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     posts_per_week: Mapped[int | None] = mapped_column(Integer, nullable=True)
     avg_views: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # Added from the owners' second list (24 Dec 2026): the offer, getting
+    # customers, content and WhatsApp Business practices.
+    has_guarantee: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    has_main_offer: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    has_first_order_hook: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    warm_outreach: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    cold_outreach: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    posts_reels: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    replies_fast: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    wa_catalog: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    wa_greeting: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
 
     # --- Judged by staff (null: not checked yet) -------------------------
     logo_quality: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     photo_quality: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     content_quality: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    behind_scenes: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    wa_profile: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     #: Written by staff for the owner: what to fix when the request is returned.
     staff_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
 

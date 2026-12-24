@@ -6,12 +6,13 @@ import { Field } from '@/components/ui/Field'
 import { Input } from '@/components/ui/Input'
 import { ErrorState, InlineSpinner } from '@/components/ui/States'
 import { useToast } from '@/components/ui/Toast'
-import { useT } from '@/i18n'
+import { useT, type TranslationKey } from '@/i18n'
 import { ApiError } from '@/services/api/client'
 import { ownerApi } from '@/services/api/endpoints'
 import { queryKeys } from '@/services/api/queryKeys'
 
-import { Checklist, ScoreBar } from './Checklist'
+import { Checklist, GROUPS, itemHint, itemLabel, ScoreBar } from './Checklist'
+import { InfoHint } from './InfoHint'
 
 /**
  * The owner's half of the readiness protocol (24 Dec 2026): what is done,
@@ -24,14 +25,12 @@ export function OwnerValidationTab({ businessId }: { businessId: string }) {
   const key = queryKeys.myValidation(businessId)
   const data = useQuery({ queryKey: key, queryFn: () => ownerApi.validation(businessId) })
 
-  const [whatsappBusiness, setWhatsappBusiness] = useState(false)
-  const [runsAds, setRunsAds] = useState(false)
+  const [declared, setDeclared] = useState<Record<string, boolean>>({})
   const [posts, setPosts] = useState('')
   const [views, setViews] = useState('')
   useEffect(() => {
     if (!data.data) return
-    setWhatsappBusiness(data.data.whatsapp_business)
-    setRunsAds(data.data.runs_ads)
+    setDeclared(data.data.declared)
     setPosts(data.data.posts_per_week?.toString() ?? '')
     setViews(data.data.avg_views?.toString() ?? '')
   }, [data.data])
@@ -41,8 +40,7 @@ export function OwnerValidationTab({ businessId }: { businessId: string }) {
   const save = useMutation({
     mutationFn: () =>
       ownerApi.declareValidation(businessId, {
-        whatsapp_business: whatsappBusiness,
-        runs_ads: runsAds,
+        declared,
         posts_per_week: posts.trim() ? Number(posts) : null,
         avg_views: views.trim() ? Number(views) : null,
       }),
@@ -86,31 +84,44 @@ export function OwnerValidationTab({ businessId }: { businessId: string }) {
         }}
       >
         <h3 className="font-bold text-ink-900">{t('validation.declareHeading')}</h3>
-        <label className="flex items-center gap-3 text-sm text-ink-700">
-          <input
-            type="checkbox"
-            className="h-4 w-4 accent-brand-600"
-            checked={whatsappBusiness}
-            onChange={(event) => setWhatsappBusiness(event.target.checked)}
-          />
-          {t('validation.item.whatsapp_business')}
-        </label>
-        <label className="flex items-center gap-3 text-sm text-ink-700">
-          <input
-            type="checkbox"
-            className="h-4 w-4 accent-brand-600"
-            checked={runsAds}
-            onChange={(event) => setRunsAds(event.target.checked)}
-          />
-          {t('validation.item.ads')}
-        </label>
+        <p className="text-sm text-ink-500">{t('validation.declareHint')}</p>
+        {GROUPS.map((group) => {
+          const questions = v.items.filter(
+            (item) => item.group === group && item.source === 'owner' && item.key in v.declared,
+          )
+          if (!questions.length) return null
+          return (
+            <fieldset key={group} className="space-y-2">
+              <legend className="mb-1 text-sm font-semibold text-ink-700">
+                {t(`validation.group.${group}` as TranslationKey)}
+              </legend>
+              {questions.map((item) => (
+                <div key={item.key} className="flex items-start gap-3 text-sm text-ink-700">
+                  <input
+                    id={`declare-${item.key}`}
+                    type="checkbox"
+                    className="mt-0.5 h-4 w-4 shrink-0 accent-brand-600"
+                    checked={declared[item.key] ?? false}
+                    onChange={(event) =>
+                      setDeclared((current) => ({ ...current, [item.key]: event.target.checked }))
+                    }
+                  />
+                  <InfoHint
+                    label={<label htmlFor={`declare-${item.key}`}>{t(itemLabel(item.key))}</label>}
+                    hint={t(itemHint(item.key))}
+                  />
+                </div>
+              ))}
+            </fieldset>
+          )
+        })}
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label={t('validation.postsLabel')}>
+          <Field label={t('validation.postsLabel')} hint={t('validation.hint.posting')}>
             {(props) => (
               <Input {...props} type="number" min={0} max={100} dir="ltr" value={posts} onChange={(event) => setPosts(event.target.value)} />
             )}
           </Field>
-          <Field label={t('validation.viewsLabel')}>
+          <Field label={t('validation.viewsLabel')} hint={t('validation.hint.avg_views')}>
             {(props) => (
               <Input {...props} type="number" min={0} dir="ltr" value={views} onChange={(event) => setViews(event.target.value)} />
             )}
