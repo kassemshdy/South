@@ -8,6 +8,9 @@
 import type { DeliveryPayload } from '@/features/delivery/DeliveryForm'
 import { apiDownload, apiRequest } from '@/services/api/client'
 import type {
+  StoreValidation,
+  ValidationRow,
+  ValidationStatus,
   GdriveStatus,
   GrowthRow,
   GrowthStage,
@@ -802,6 +805,20 @@ export const serviceRequestApi = {
     }),
 }
 
+export interface ValidationDeclaration {
+  whatsapp_business?: boolean
+  runs_ads?: boolean
+  posts_per_week?: number | null
+  avg_views?: number | null
+}
+
+export interface ValidationChecks {
+  logo_quality?: boolean | null
+  photo_quality?: boolean | null
+  content_quality?: boolean | null
+  staff_notes?: string | null
+}
+
 export const ownerApi = {
   stories: (businessId: string) => apiRequest<Story[]>(`/api/my/businesses/${businessId}/stories`),
   postStory: (businessId: string, file: File, caption: string | null) => {
@@ -818,6 +835,11 @@ export const ownerApi = {
     apiRequest<Story[]>(`/api/my/businesses/${businessId}/stories/${id}`, { method: 'DELETE' }),
   list: () => apiRequest<OwnerBusiness[]>('/api/my/businesses'),
   get: (id: string) => apiRequest<OwnerBusiness>(`/api/businesses/${id}/manage`),
+  validation: (id: string) => apiRequest<StoreValidation>(`/api/businesses/${id}/validation`),
+  declareValidation: (id: string, payload: ValidationDeclaration) =>
+    apiRequest<StoreValidation>(`/api/businesses/${id}/validation`, { method: 'PUT', body: payload }),
+  requestValidation: (id: string) =>
+    apiRequest<StoreValidation>(`/api/businesses/${id}/validation/request`, { method: 'POST' }),
   create: (payload: BusinessPayload) =>
     apiRequest<OwnerBusiness>('/api/businesses', { method: 'POST', body: payload }),
   update: (id: string, payload: Partial<BusinessPayload>) =>
@@ -1079,6 +1101,18 @@ export const adminApi = {
   pending: (page = 1) =>
     apiRequest<Paginated<AdminBusiness>>('/api/admin/businesses/pending', { query: { page } }),
   get: (id: string) => apiRequest<AdminBusiness>(`/api/admin/businesses/${id}`),
+  validations: (status: ValidationStatus | 'ALL') =>
+    apiRequest<ValidationRow[]>(`/api/admin/validations?status=${status}`),
+  validation: (id: string) => apiRequest<StoreValidation>(`/api/admin/businesses/${id}/validation`),
+  setValidationChecks: (id: string, payload: ValidationChecks) =>
+    apiRequest<StoreValidation>(`/api/admin/businesses/${id}/validation`, { method: 'PUT', body: payload }),
+  validateStore: (id: string) =>
+    apiRequest<StoreValidation>(`/api/admin/businesses/${id}/validation/validate`, { method: 'POST' }),
+  returnValidation: (id: string, notes: string) =>
+    apiRequest<StoreValidation>(`/api/admin/businesses/${id}/validation/return`, {
+      method: 'POST',
+      body: { notes },
+    }),
   contactedShops: (days: number) =>
     apiRequest<ContactedShop[]>('/api/admin/stats/contacted-shops', { query: { days } }),
   smsStatus: () =>

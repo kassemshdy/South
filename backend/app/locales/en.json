@@ -461,5 +461,7 @@
   "gforms.closing": "Thank you for taking part. We hope this session gave you knowledge and ideas to grow your work and face challenges with confidence.\nVisit Janoubona at Janoubona.net\nTogether towards a more cooperative community, growing skills and wider opportunities for all.",
   "activity.email_invalid": "Enter a valid email address, or leave it empty.",
   "business.delivery_currency_required": "Choose the currency of the delivery charge.",
-  "site_settings.rejection_reason_missing": "The message must contain {reason}, so the reviewer's notes are sent."
+  "site_settings.rejection_reason_missing": "The message must contain {reason}, so the reviewer's notes are sent.",
+  "validation.not_ready": "Complete the required items before asking for validation.",
+  "validation.not_complete": "Every required item must pass before validating."
 }

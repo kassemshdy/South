@@ -13,6 +13,7 @@ import { AdminCorrectionsCard } from '@/features/admin/AdminCorrectionsCard'
 import { GrowthCard } from '@/features/growthProgramme/GrowthCard'
 import { AdminPlaceCard } from '@/features/admin/AdminPlaceCard'
 import { AdminDeliveryCard } from '@/features/delivery/AdminDeliveryCard'
+import { AdminValidationCard } from '@/features/validation/AdminValidationCard'
 import { DeleteForeverButton } from '@/features/admin/DeleteForeverButton'
 import { useStaffCan } from '@/features/admin/staffAccess'
 import { Dialog, DialogClose, DialogContent } from '@/components/ui/Dialog'
@@ -238,6 +239,8 @@ export function AdminReviewPage() {
       </Card>
 
       <GrowthCard businessId={data.id} />
+
+      {data.status === 'APPROVED' ? <AdminValidationCard businessId={data.id} /> : null}
 
       {canModerate ? (
         <div className="grid gap-6 lg:grid-cols-2">

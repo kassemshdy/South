@@ -104,6 +104,7 @@ ARCHIVED_TABLES = frozenset(
         "feedback_tickets",
         "feedback_comments",
         "feedback_attachments",
+        "store_validations",
         "discarded_applications",
         "partner_requests",
         "story_images",

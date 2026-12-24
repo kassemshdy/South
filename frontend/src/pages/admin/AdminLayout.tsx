@@ -78,6 +78,7 @@ const GROUPS: { labelKey: TranslationKey; icon: typeof BarChart3; items: NavItem
       { to: '/admin/talent', labelKey: 'admin.navTalent', icon: UserRound },
       { to: '/admin/applications', labelKey: 'admin.navApplications', icon: Inbox },
       { to: '/admin/growth-programme', labelKey: 'growthProgramme.title', icon: Sprout },
+      { to: '/admin/validations', labelKey: 'validation.adminTitle', icon: ShieldCheck },
       { to: '/admin/shops-without-products', labelKey: 'adminShops.noProductsNav', icon: PackageX },
       { to: '/admin/contacted-shops', labelKey: 'adminContacted.nav', icon: MousePointerClick },
       { to: '/admin/map-locations', labelKey: 'adminMapPins.nav', icon: MapPinOff },

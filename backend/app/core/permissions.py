@@ -239,6 +239,11 @@ WRITES: dict[tuple[str, str], frozenset[StaffRole]] = {
     ("PUT", "/api/admin/site-settings"): frozenset({M}),
     ("PUT", "/api/admin/site-settings/credentials-message"): frozenset({M}),
     ("PUT", "/api/admin/site-settings/rejection-message"): frozenset({M}),
+    # The store readiness protocol (24 Dec 2026): judged by those who
+    # approve listings.
+    ("PUT", "/api/admin/businesses/{business_id}/validation"): _MODERATE,
+    ("POST", "/api/admin/businesses/{business_id}/validation/validate"): _MODERATE,
+    ("POST", "/api/admin/businesses/{business_id}/validation/return"): _MODERATE,
     ("PUT", "/api/admin/site-settings/job-links"): _CONTENT,
     ("PUT", "/api/admin/site-settings/sms-signup"): frozenset({M}),
     # The growth page's sales goal and offer: the owners' strategy.

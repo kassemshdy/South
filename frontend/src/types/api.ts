@@ -294,6 +294,45 @@ export interface BusinessSummary {
   created_at: string
 }
 
+/** The store readiness protocol (24 Dec 2026): staff and the owner only. */
+export type ValidationStatus = 'NOT_REQUESTED' | 'REQUESTED' | 'VALIDATED' | 'RETURNED'
+
+export interface ValidationItem {
+  key: string
+  source: 'auto' | 'owner' | 'staff'
+  required: boolean
+  passed: boolean
+  value: number | null
+}
+
+export interface StoreValidation {
+  business_id: string
+  status: ValidationStatus
+  score: number
+  items: ValidationItem[]
+  whatsapp_business: boolean
+  runs_ads: boolean
+  posts_per_week: number | null
+  avg_views: number | null
+  logo_quality: boolean | null
+  photo_quality: boolean | null
+  content_quality: boolean | null
+  staff_notes: string | null
+  requested_at: string | null
+  decided_at: string | null
+  can_request: boolean
+  can_validate: boolean
+}
+
+export interface ValidationRow {
+  business_id: string
+  name: string
+  slug: string
+  status: ValidationStatus
+  score: number
+  requested_at: string | null
+}
+
 /** A shop's delivery terms (22 Dec 2026); public. Null: the shop said nothing. */
 export interface DeliveryTerms {
   delivery_available?: boolean | null
