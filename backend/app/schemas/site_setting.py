@@ -101,6 +101,27 @@ class CredentialsMessageIn(BaseModel):
         return value
 
 
+class RejectionMessageIn(BaseModel):
+    """The owners' wording for the WhatsApp message that tells an applicant
+    they were not accepted (23 Dec 2026). ``{reason}`` is filled with the
+    reviewer's notes in the administrator's browser, so it must be there."""
+
+    message: str | None = Field(default=None, max_length=2000)
+
+    @field_validator("message", mode="before")
+    @classmethod
+    def _blank_is_default(cls, value: object) -> object:
+        if isinstance(value, str) and not value.strip():
+            return None
+        return value.strip() if isinstance(value, str) else value
+
+    @field_validator("message")
+    @classmethod
+    def _carries_the_reason(cls, value: str | None) -> str | None:
+        if value is not None and "{reason}" not in value:
+            raise ValueError(translate("site_settings.rejection_reason_missing"))
+        return value
+
 
 #: Who a useful link on the jobs pages is for: employers browsing the
 #: candidates on /jobs, people looking for work on /vacancies, or both.

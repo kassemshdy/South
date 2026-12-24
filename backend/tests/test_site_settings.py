@@ -177,6 +177,27 @@ def test_only_an_administrator_reads_or_sets_the_credentials_message(
     assert client.put(path, headers=owner, json={"message": None}).status_code == 403
 
 
+def test_the_rejection_message_is_the_managers_and_must_carry_the_reason(
+    client: TestClient, admin: User
+) -> None:
+    path = "/api/admin/site-settings/rejection-message"
+    headers = admin_headers(client)
+    assert client.get(path).status_code == 401
+    assert client.get(path, headers=headers).json() == {"message": None}
+
+    refused = client.put(path, headers=headers, json={"message": "Sorry, not this time."})
+    assert refused.status_code == 422, refused.text
+
+    text = "Sorry: {reason}"
+    assert client.put(path, headers=headers, json={"message": text}).json() == {"message": text}
+    assert client.get(path, headers=headers).json() == {"message": text}
+    assert "Sorry" not in client.get("/api/site-settings").text
+    assert client.put(path, headers=headers, json={"message": " "}).json() == {"message": None}
+
+    owner = sign_in(client, "03990002")
+    assert client.get(path, headers=owner).status_code == 403
+
+
 def test_the_jobs_sidebar_links_are_set_by_staff_and_read_by_anyone(
     client: TestClient, admin: User
 ) -> None:

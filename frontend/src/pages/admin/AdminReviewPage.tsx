@@ -512,7 +512,12 @@ export function AdminReviewPage() {
           {/* Right where the approve button is, because handing over the
               login is the next thing that has to happen for an applicant who
               has no other way in. Still a separate press: see the card. */}
-          <IssueCredentialsCard userId={data.owner_id} phoneNumber={data.owner_phone} />
+          <IssueCredentialsCard
+            userId={data.owner_id}
+            phoneNumber={data.owner_phone}
+            status={data.status}
+            rejectionReason={data.rejection_reason}
+          />
 
           <OwnerIdentityCard identity={data.owner_identity} />
 

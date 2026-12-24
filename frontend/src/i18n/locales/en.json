@@ -2727,5 +2727,16 @@
   "delivery.showAreas": "Areas: {areas}",
   "delivery.showTime": "Time: {time}",
   "delivery.showNone": "No delivery",
-  "delivery.showPickup": "Pickup from the shop available"
+  "delivery.showPickup": "Pickup from the shop available",
+  "admin.backToSite": "Back to the website",
+  "admin.growthDayNew": "+{count} that day",
+  "admin.growthTotalLegend": "Total",
+  "admin.growthDailyLegend": "New each day",
+  "decision.tellAccepted": "Tell them they are accepted on WhatsApp",
+  "decision.tellRejected": "Tell them they are rejected on WhatsApp",
+  "decision.rejectedHeading": "Tell the applicant about the rejection",
+  "decision.messageLabel": "The message; you can change it before sending",
+  "decision.rejectionMessage": "Hello, thank you for applying to Janoubona.\nWe are sorry, we could not accept your application for now, for this reason:\n{reason}\nYou can edit your application and send it again.",
+  "admin.rejectionMessageHeading": "Rejection message on WhatsApp",
+  "admin.rejectionMessageHint": "Sent to a rejected applicant. Write {reason} where the reviewer's notes should appear."
 }

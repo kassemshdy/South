@@ -17,6 +17,7 @@ from app.schemas.site_setting import (
     CredentialsMessageOut,
     JobLinksIn,
     JobLinksOut,
+    RejectionMessageIn,
     SiteSettingsIn,
     SiteSettingsOut,
 )
@@ -100,6 +101,33 @@ def set_credentials_message(
     db.commit()
     return CredentialsMessageOut(message=payload.message)
 
+
+#: Admin-only like the credentials message: the owners' wording for a
+#: rejection, which may name a group or a contact they keep private.
+REJECTION_MESSAGE_KEY = "rejection_message"
+
+
+@admin_router.get("/rejection-message", response_model=CredentialsMessageOut)
+def rejection_message(db: DbSession, admin: AdminUser) -> CredentialsMessageOut:
+    row = db.get(SiteSetting, REJECTION_MESSAGE_KEY)
+    return CredentialsMessageOut(message=row.value if row else None)
+
+
+@admin_router.put("/rejection-message", response_model=CredentialsMessageOut)
+def set_rejection_message(
+    payload: RejectionMessageIn, db: DbSession, admin: AdminUser
+) -> CredentialsMessageOut:
+    """The wording a rejection is sent in; null goes back to the site's own."""
+    row = db.get(SiteSetting, REJECTION_MESSAGE_KEY)
+    if payload.message is None:
+        if row is not None:
+            db.delete(row)
+    elif row is None:
+        db.add(SiteSetting(key=REJECTION_MESSAGE_KEY, value=payload.message))
+    else:
+        row.value = payload.message
+    db.commit()
+    return CredentialsMessageOut(message=payload.message)
 
 
 #: The jobs pages' sidebar (the owners' request, 9 Nov 2026), stored as
