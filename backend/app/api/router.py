@@ -31,6 +31,7 @@ from app.api.v1 import (
     service_requests,
     site_settings,
     south_map,
+    store_validation,
     stories,
     talent,
     talent_images,
@@ -98,6 +99,8 @@ api_router.include_router(orders.owner_router)
 api_router.include_router(integrations.admin_router)
 api_router.include_router(integrations.public_router)
 api_router.include_router(businesses.owner_router)
+api_router.include_router(store_validation.owner_router)
+api_router.include_router(store_validation.admin_router)
 api_router.include_router(business_documents.router)
 api_router.include_router(images.router)
 api_router.include_router(items.router)

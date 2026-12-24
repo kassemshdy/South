@@ -47,6 +47,7 @@ from app.models.partner import PartnerRequest
 from app.models.reel import Reel
 from app.models.service_request import ServiceRequest
 from app.models.site_setting import SiteSetting
+from app.models.store_validation import StoreValidation
 from app.models.story import StoryImage
 from app.models.talent import (
     EmployerRequest,
@@ -121,6 +122,7 @@ __all__ = [
     "SiteSetting",
     "SocialPlatform",
     "StoreLink",
+    "StoreValidation",
     "StoryImage",
     "TalentCourse",
     "TalentEducation",

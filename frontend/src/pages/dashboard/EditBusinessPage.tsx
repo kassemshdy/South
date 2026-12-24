@@ -14,6 +14,7 @@ import { LocationForm } from '@/features/businesses/LocationForm'
 import { DocumentManager } from '@/features/businesses/DocumentManager'
 import { SocialForm } from '@/features/businesses/SocialForm'
 import { DeliveryForm } from '@/features/delivery/DeliveryForm'
+import { OwnerValidationTab } from '@/features/validation/OwnerValidationTab'
 import { StatusBadge } from '@/features/businesses/StatusBadge'
 import { ImageManager } from '@/features/images/ImageManager'
 import { StoryManager } from '@/features/stories/StoryManager'
@@ -33,6 +34,7 @@ const TABS: { value: string; labelKey: TranslationKey }[] = [
   { value: 'stories', labelKey: 'stories.tab' },
   { value: 'social', labelKey: 'wizard.stepSocial' },
   { value: 'delivery', labelKey: 'delivery.tab' },
+  { value: 'validation', labelKey: 'validation.tab' },
   { value: 'documents', labelKey: 'wizard.stepDocuments' },
   { value: 'testimonials', labelKey: 'wizard.stepTestimonials' },
   { value: 'orders', labelKey: 'wizard.stepOrders' },
@@ -217,6 +219,9 @@ export function EditBusinessPage() {
                 pending={update.isPending}
                 onSubmit={(payload) => update.mutate(payload)}
               />
+            </Tabs.Content>
+            <Tabs.Content value="validation">
+              <OwnerValidationTab businessId={data.id} />
             </Tabs.Content>
             <Tabs.Content value="documents">
               <DocumentManager business={data} />
