@@ -1,6 +1,10 @@
 """The store readiness protocol (the owners' request, 24 Dec 2026).
 
-A checklist per shop, in three kinds of line:
+A checklist per shop, grouped the way a coach would walk through it (the
+owners' second list, 24 Dec 2026, drawing on Hormozi's offer and "core
+four", Gary Vaynerchuk's content habits and the e-commerce basics): the
+page, the offer, proof, getting customers, content, WhatsApp Business and
+results. Each line is one of three kinds:
 
 - ``auto``: measured from the listing as it is now (logo, products with a
   photo, description, map pin, WhatsApp, linked accounts, followers,
@@ -25,7 +29,8 @@ from sqlalchemy.orm import Session
 from app.core.errors import ConflictError, ValidationError
 from app.models.analytics import ListingViewDaily
 from app.models.business import Business
-from app.models.enums import SocialPlatform, ViewSubject
+from app.models.enums import SocialPlatform, VerificationDocumentKind, ViewSubject
+from app.models.order import Order
 from app.models.store_validation import StoreValidation
 from app.models.user import User
 from app.schemas.store_validation import (
@@ -42,11 +47,38 @@ MIN_INSTAGRAM_FOLLOWERS = 500
 MIN_POSTS_PER_WEEK = 3
 MIN_AVG_VIEWS = 300
 MIN_VIEWS_30D = 50
+MIN_REVIEWS = 3
+MIN_RATING = 4.0
+MIN_PLATFORMS = 2
+
+#: What the owner declares, as yes or no.
+OWNER_FLAGS = (
+    "whatsapp_business",
+    "runs_ads",
+    "has_guarantee",
+    "has_main_offer",
+    "has_first_order_hook",
+    "warm_outreach",
+    "cold_outreach",
+    "posts_reels",
+    "replies_fast",
+    "wa_catalog",
+    "wa_greeting",
+)
+#: What staff judge; null until judged.
+STAFF_CHECKS = (
+    "logo_quality",
+    "photo_quality",
+    "content_quality",
+    "behind_scenes",
+    "wa_profile",
+)
 
 
 @dataclass(frozen=True)
 class _Item:
     key: str
+    group: str
     source: str
     required: bool
     passed: bool
@@ -66,7 +98,9 @@ class StoreValidationService:
         # Not added until something is written: reading a checklist must
         # not create rows for every shop staff happen to open.
         return StoreValidation(
-            business_id=business.id, status="NOT_REQUESTED", whatsapp_business=False, runs_ads=False
+            business_id=business.id,
+            status="NOT_REQUESTED",
+            **dict.fromkeys(OWNER_FLAGS, False),
         )
 
     def _persisted(self, business: Business) -> StoreValidation:
@@ -77,58 +111,132 @@ class StoreValidationService:
 
     # --- The checklist --------------------------------------------------
 
-    def _views_30d(self, business: Business) -> int:
+    def _last_30_days(self, business: Business) -> tuple[int, int]:
+        """Page views and WhatsApp/call presses in the last 30 days."""
         since = date.today() - timedelta(days=29)
-        total = self.db.execute(
-            select(func.coalesce(func.sum(ListingViewDaily.views), 0)).where(
+        views, clicks = self.db.execute(
+            select(
+                func.coalesce(func.sum(ListingViewDaily.views), 0),
+                func.coalesce(func.sum(ListingViewDaily.contact_clicks), 0),
+            ).where(
                 ListingViewDaily.subject_type == ViewSubject.BUSINESS,
                 ListingViewDaily.subject_id == business.id,
                 ListingViewDaily.day >= since,
             )
-        ).scalar_one()
-        return int(total)
+        ).one()
+        return int(views), int(clicks)
+
+    def _orders(self, business: Business) -> int:
+        return int(
+            self.db.execute(
+                select(func.count()).select_from(Order).where(Order.business_id == business.id)
+            ).scalar_one()
+        )
 
     def items(self, business: Business, row: StoreValidation) -> list[_Item]:
         platforms = {link.platform for link in business.social_links if link.url}
-        with_photo = sum(
-            1 for item in business.items if item.is_available and (item.image_url or item.images)
-        )
+        available = [item for item in business.items if item.is_available]
+        with_photo = sum(1 for item in available if item.image_url or item.images)
+        priced = bool(available) and all(item.price is not None for item in available)
         text = business.description or business.short_description or ""
         followers = business.instagram_followers
         link = business.store_link
-        views = self._views_30d(business)
+        views, clicks = self._last_30_days(business)
+        orders = self._orders(business)
+        reviews = business.rating_count or 0
+        rating = float(business.rating_average or 0)
+        owner = business.owner
+        id_verified = bool(
+            owner is not None and owner.document_of(VerificationDocumentKind.IDENTITY)
+        )
+        delivery = business.delivery_available is not None or bool(business.pickup_available)
+
+        def flag(key: str, group: str, required: bool = False) -> _Item:
+            return _Item(key, group, "owner", required, bool(getattr(row, key)))
+
+        def judged(key: str, group: str, required: bool = False) -> _Item:
+            return _Item(key, group, "staff", required, getattr(row, key) is True)
+
         return [
-            _Item("logo", "auto", True, bool(business.logo_url)),
-            _Item("products", "auto", True, with_photo >= MIN_PRODUCTS_WITH_PHOTO, with_photo),
-            _Item("description", "auto", True, len(text.strip()) >= MIN_DESCRIPTION_CHARS),
-            _Item("map_pin", "auto", True, business.latitude is not None),
-            _Item("whatsapp_number", "auto", True, bool(business.whatsapp)),
-            _Item("instagram", "auto", True, SocialPlatform.INSTAGRAM in platforms),
-            _Item("facebook", "auto", False, SocialPlatform.FACEBOOK in platforms),
+            # The page itself.
+            _Item("logo", "page", "auto", True, bool(business.logo_url)),
+            _Item(
+                "products", "page", "auto", True, with_photo >= MIN_PRODUCTS_WITH_PHOTO, with_photo
+            ),
+            _Item("description", "page", "auto", True, len(text.strip()) >= MIN_DESCRIPTION_CHARS),
+            _Item("map_pin", "page", "auto", True, business.latitude is not None),
+            _Item("whatsapp_number", "page", "auto", True, bool(business.whatsapp)),
+            judged("logo_quality", "page", required=True),
+            judged("photo_quality", "page", required=True),
+            # The offer (Hormozi: value, guarantee, a reason to buy now).
+            _Item("prices", "offer", "auto", True, priced),
+            _Item("delivery", "offer", "auto", True, delivery),
+            flag("has_guarantee", "offer", required=True),
+            flag("has_main_offer", "offer"),
+            flag("has_first_order_hook", "offer"),
+            # Proof and trust.
+            _Item(
+                "reviews",
+                "proof",
+                "auto",
+                False,
+                reviews >= MIN_REVIEWS and rating >= MIN_RATING,
+                reviews,
+            ),
+            _Item("video", "proof", "auto", False, bool(business.youtube_video_id)),
+            _Item("id_verified", "proof", "auto", False, id_verified),
+            # Getting customers (Hormozi's core four).
+            flag("warm_outreach", "customers"),
+            flag("cold_outreach", "customers"),
+            flag("runs_ads", "customers"),
+            # Content (Gary Vaynerchuk: volume, native video, document, reply).
+            _Item("instagram", "content", "auto", True, SocialPlatform.INSTAGRAM in platforms),
+            _Item("facebook", "content", "auto", False, SocialPlatform.FACEBOOK in platforms),
+            _Item(
+                "platforms",
+                "content",
+                "auto",
+                False,
+                len(platforms - {SocialPlatform.WHATSAPP, SocialPlatform.WEBSITE}) >= MIN_PLATFORMS,
+            ),
             _Item(
                 "followers",
+                "content",
                 "auto",
                 False,
                 (followers or 0) >= MIN_INSTAGRAM_FOLLOWERS,
                 followers,
             ),
-            _Item("shopify", "auto", False, bool(link is not None and link.is_live)),
-            _Item("views", "auto", False, views >= MIN_VIEWS_30D, views),
-            _Item("whatsapp_business", "owner", True, row.whatsapp_business),
-            _Item("ads", "owner", False, row.runs_ads),
             _Item(
                 "posting",
+                "content",
                 "owner",
                 False,
                 (row.posts_per_week or 0) >= MIN_POSTS_PER_WEEK,
                 row.posts_per_week,
             ),
             _Item(
-                "avg_views", "owner", False, (row.avg_views or 0) >= MIN_AVG_VIEWS, row.avg_views
+                "avg_views",
+                "content",
+                "owner",
+                False,
+                (row.avg_views or 0) >= MIN_AVG_VIEWS,
+                row.avg_views,
             ),
-            _Item("logo_quality", "staff", True, row.logo_quality is True),
-            _Item("photo_quality", "staff", True, row.photo_quality is True),
-            _Item("content_quality", "staff", False, row.content_quality is True),
+            flag("posts_reels", "content"),
+            flag("replies_fast", "content"),
+            judged("behind_scenes", "content"),
+            judged("content_quality", "content"),
+            # WhatsApp Business (Meta).
+            flag("whatsapp_business", "whatsapp", required=True),
+            flag("wa_catalog", "whatsapp"),
+            flag("wa_greeting", "whatsapp"),
+            judged("wa_profile", "whatsapp"),
+            # Results.
+            _Item("shopify", "results", "auto", False, bool(link is not None and link.is_live)),
+            _Item("views", "results", "auto", False, views >= MIN_VIEWS_30D, views),
+            _Item("contact_clicks", "results", "auto", False, clicks > 0, clicks),
+            _Item("orders", "results", "auto", False, orders > 0, orders),
         ]
 
     def describe(self, business: Business) -> StoreValidationOut:
@@ -142,13 +250,10 @@ class StoreValidationService:
             status=row.status,
             score=score,
             items=[ValidationItemOut(**item.__dict__) for item in items],  # type: ignore[arg-type]
-            whatsapp_business=row.whatsapp_business,
-            runs_ads=row.runs_ads,
+            declared={key: bool(getattr(row, key)) for key in OWNER_FLAGS},
+            judged={key: getattr(row, key) for key in STAFF_CHECKS},
             posts_per_week=row.posts_per_week,
             avg_views=row.avg_views,
-            logo_quality=row.logo_quality,
-            photo_quality=row.photo_quality,
-            content_quality=row.content_quality,
             staff_notes=row.staff_notes,
             requested_at=row.requested_at,
             decided_at=row.decided_at,
@@ -160,10 +265,10 @@ class StoreValidationService:
 
     def declare(self, business: Business, payload: OwnerDeclarationIn) -> StoreValidationOut:
         row = self._persisted(business)
+        for key, value in (payload.declared or {}).items():
+            if key in OWNER_FLAGS:
+                setattr(row, key, bool(value))
         data = payload.model_dump(exclude_unset=True)
-        for flag in ("whatsapp_business", "runs_ads"):
-            if data.get(flag) is not None:
-                setattr(row, flag, data[flag])
         for number in ("posts_per_week", "avg_views"):
             if number in data:
                 setattr(row, number, data[number])
@@ -183,8 +288,11 @@ class StoreValidationService:
 
     def check(self, business: Business, payload: StaffChecksIn) -> StoreValidationOut:
         row = self._persisted(business)
-        for field, value in payload.model_dump(exclude_unset=True).items():
-            setattr(row, field, value.strip() or None if isinstance(value, str) else value)
+        for key, value in (payload.judged or {}).items():
+            if key in STAFF_CHECKS:
+                setattr(row, key, value)
+        if "staff_notes" in payload.model_fields_set:
+            row.staff_notes = (payload.staff_notes or "").strip() or None
         self.db.commit()
         return self.describe(business)
 

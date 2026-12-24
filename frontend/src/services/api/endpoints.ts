@@ -806,16 +806,13 @@ export const serviceRequestApi = {
 }
 
 export interface ValidationDeclaration {
-  whatsapp_business?: boolean
-  runs_ads?: boolean
+  declared?: Record<string, boolean>
   posts_per_week?: number | null
   avg_views?: number | null
 }
 
 export interface ValidationChecks {
-  logo_quality?: boolean | null
-  photo_quality?: boolean | null
-  content_quality?: boolean | null
+  judged?: Record<string, boolean | null>
   staff_notes?: string | null
 }
 

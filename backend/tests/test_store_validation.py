@@ -43,6 +43,7 @@ def _make_ready(db: Session, business_id: str) -> None:
     business.logo_url = "/media/logos/x.webp"
     business.description = "x" * 120
     business.whatsapp = "+96103990001"
+    business.delivery_available = True
     business.latitude = 33.27  # type: ignore[assignment]
     business.longitude = 35.2  # type: ignore[assignment]
     for index in range(5):
@@ -52,9 +53,12 @@ def _make_ready(db: Session, business_id: str) -> None:
                 title=f"Item {index}",
                 slug=f"ready-item-{index}",
                 image_url="/media/items/x.webp",
+                price=5,
                 is_available=True,
             )
         )
+    for existing in business.items:
+        existing.price = 5  # type: ignore[assignment]
     db.add(
         BusinessSocialLink(
             business_id=business.id,
@@ -82,11 +86,15 @@ def test_the_owner_asks_and_staff_validate(
 
     _make_ready(db, business_id)
     declared = client.put(
-        path, headers=owner, json={"whatsapp_business": True, "posts_per_week": 4}
+        path,
+        headers=owner,
+        json={"declared": {"whatsapp_business": True, "has_guarantee": True}, "posts_per_week": 4},
     )
     assert declared.status_code == 200, declared.text
     body = declared.json()
     assert _items(body)["posting"] is True and body["can_request"] is True
+    groups = {item["group"] for item in body["items"]}
+    assert groups == {"page", "offer", "proof", "customers", "content", "whatsapp", "results"}
 
     asked = client.post(f"{path}/request", headers=owner)
     assert asked.status_code == 200 and asked.json()["status"] == "REQUESTED"
@@ -99,7 +107,7 @@ def test_the_owner_asks_and_staff_validate(
     # The quality checks are still unjudged.
     assert client.post(f"{admin_path}/validate", headers=staff).status_code == 409
     checked = client.put(
-        admin_path, headers=staff, json={"logo_quality": True, "photo_quality": True}
+        admin_path, headers=staff, json={"judged": {"logo_quality": True, "photo_quality": True}}
     )
     assert checked.status_code == 200 and checked.json()["can_validate"] is True
     done = client.post(f"{admin_path}/validate", headers=staff)
@@ -131,18 +139,23 @@ def test_only_the_owner_and_staff_reach_it_and_visitors_see_nothing(
     make_owner("03990009")
     stranger = sign_in(client, "03990009")
     assert client.get(path, headers=stranger).status_code == 404
-    assert client.put(path, headers=stranger, json={"runs_ads": True}).status_code == 404
+    assert (
+        client.put(path, headers=stranger, json={"declared": {"runs_ads": True}}).status_code == 404
+    )
 
     owner = sign_in(client, "03990001")
-    client.put(path, headers=owner, json={"runs_ads": True})
+    client.put(path, headers=owner, json={"declared": {"runs_ads": True}})
     # An owner cannot judge their own quality or validate themselves.
     admin_path = f"/api/admin/businesses/{business_id}/validation"
-    assert client.put(admin_path, headers=owner, json={"logo_quality": True}).status_code == 403
+    assert (
+        client.put(admin_path, headers=owner, json={"judged": {"logo_quality": True}}).status_code
+        == 403
+    )
     assert client.post(f"{admin_path}/validate", headers=owner).status_code == 403
 
     slug = db.execute(
         select(Business.slug).where(Business.id == uuid.UUID(business_id))
     ).scalar_one()
     public = client.get(f"/api/businesses/{slug}").text
-    for field in ("runs_ads", "whatsapp_business", "staff_notes", "logo_quality"):
+    for field in ("runs_ads", "whatsapp_business", "has_guarantee", "staff_notes", "logo_quality"):
         assert field not in public

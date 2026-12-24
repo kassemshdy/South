@@ -297,8 +297,11 @@ export interface BusinessSummary {
 /** The store readiness protocol (24 Dec 2026): staff and the owner only. */
 export type ValidationStatus = 'NOT_REQUESTED' | 'REQUESTED' | 'VALIDATED' | 'RETURNED'
 
+export type ValidationGroup = 'page' | 'offer' | 'proof' | 'customers' | 'content' | 'whatsapp' | 'results'
+
 export interface ValidationItem {
   key: string
+  group: ValidationGroup
   source: 'auto' | 'owner' | 'staff'
   required: boolean
   passed: boolean
@@ -310,13 +313,12 @@ export interface StoreValidation {
   status: ValidationStatus
   score: number
   items: ValidationItem[]
-  whatsapp_business: boolean
-  runs_ads: boolean
+  /** The owner's yes/no answers, by checklist key. */
+  declared: Record<string, boolean>
+  /** Staff judgements by checklist key; null until judged. */
+  judged: Record<string, boolean | null>
   posts_per_week: number | null
   avg_views: number | null
-  logo_quality: boolean | null
-  photo_quality: boolean | null
-  content_quality: boolean | null
   staff_notes: string | null
   requested_at: string | null
   decided_at: string | null

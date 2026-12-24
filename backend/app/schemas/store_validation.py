@@ -17,6 +17,7 @@ class ValidationItemOut(BaseModel):
     item (products with a photo, followers, views) when there is one."""
 
     key: str
+    group: str
     source: ItemSource
     required: bool
     passed: bool
@@ -28,13 +29,12 @@ class StoreValidationOut(BaseModel):
     status: str
     score: int
     items: list[ValidationItemOut]
-    whatsapp_business: bool
-    runs_ads: bool
+    #: What the owner declared, by key (``OWNER_FLAGS``).
+    declared: dict[str, bool]
+    #: What staff judged, by key (``STAFF_CHECKS``); null until judged.
+    judged: dict[str, bool | None]
     posts_per_week: int | None
     avg_views: int | None
-    logo_quality: bool | None
-    photo_quality: bool | None
-    content_quality: bool | None
     staff_notes: str | None
     requested_at: datetime | None
     decided_at: datetime | None
@@ -45,16 +45,15 @@ class StoreValidationOut(BaseModel):
 
 
 class OwnerDeclarationIn(BaseModel):
-    whatsapp_business: bool | None = None
-    runs_ads: bool | None = None
+    #: Yes/no answers by key; unknown keys are ignored.
+    declared: dict[str, bool] | None = None
     posts_per_week: int | None = Field(default=None, ge=0, le=100)
     avg_views: int | None = Field(default=None, ge=0, le=100_000_000)
 
 
 class StaffChecksIn(BaseModel):
-    logo_quality: bool | None = None
-    photo_quality: bool | None = None
-    content_quality: bool | None = None
+    #: Judgements by key; null clears one. Unknown keys are ignored.
+    judged: dict[str, bool | None] | None = None
     staff_notes: str | None = Field(default=None, max_length=2000)
 
 
